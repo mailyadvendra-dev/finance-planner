@@ -282,11 +282,22 @@ const INFL_TYPES = {general:'General (CPI)',education:'Education',health:'Medica
 const GOAL_PRESETS = [
   {name:"Child's higher education",cost:2500000,yrs:15,infl:'education'},
   {name:"Child's wedding",cost:2000000,yrs:20,infl:'general'},
-  {name:'Home down payment',cost:2000000,yrs:5,infl:'general'},
-  {name:'New car',cost:1000000,yrs:4,infl:'general'},
+  {name:'Buy a home',cost:8000000,yrs:5,infl:'general',loan:'home'},
+  {name:'New car',cost:1000000,yrs:4,infl:'general',loan:'car'},
   {name:'Family vacation',cost:300000,yrs:1,infl:'general'},
   {name:'Medical reserve (parents)',cost:500000,yrs:3,infl:'health'},
+  {name:'Urgent need (personal loan)',cost:200000,yrs:0,infl:'general',loan:'personal'},
 ];
+// Typical Indian loan terms (Dec 2026, after repo at 6.00%)
+const GOAL_LOANS = {
+  home:{l:'Home loan',r:8.5,t:20,p:80,note:'Banks lend up to 90% of the price up to ₹30 L, 80% up to ₹75 L, 75% above (RBI LTV rules). Stamp duty and registration are not financed. Old regime: interest up to ₹2 L/yr (Sec 24b) and principal under 80C.'},
+  car:{l:'Car / vehicle loan',r:9.5,t:5,p:80,note:'Rule of thumb “20/4/10”: at least 20% down, at most 4–5 years, total vehicle costs under 10% of income. A car loses value; keep the loan short.'},
+  education:{l:'Education loan',r:10,t:7,p:70,note:'Up to ₹7.5 L usually needs no collateral. Repayment starts after the course plus a moratorium; interest is fully deductible for 8 years (Sec 80E, old regime).'},
+  personal:{l:'Personal loan',r:13,t:3,p:100,note:'Unsecured and costly (11–24%). Use only for genuine emergencies, never for wants; an emergency fund avoids it.'},
+  gold:{l:'Gold loan',r:9.5,t:1,p:75,note:'Quick and cheaper than a personal loan; banks lend up to about 75% of gold value. Short tenure.'},
+};
+function emiOf(P,ratePct,years){ const n=Math.round(years*12), i=ratePct/1200; if(P<=0||n<=0) return 0; if(i===0) return P/n; return P*i*Math.pow(1+i,n)/(Math.pow(1+i,n)-1); }
+function homeLtvMax(v){ return v<=3e6?.9:v<=7.5e6?.8:.75; }
 
 /* ============ State ============ */
 const LS_KEY='arth.planner.v1', THEME_KEY='arth.theme';
@@ -314,6 +325,7 @@ function personaState(){
     {id:g2,name:'Europe family trip',cost:350000,year:Y0+1,infl:'general',custom:''},
     {id:g1,name:"Anaya's graduation",cost:2500000,year:Y0+14,infl:'education',custom:''},
     {id:g3,name:"Anaya's wedding",cost:2000000,year:Y0+22,infl:'general',custom:''},
+    {id:uid(),name:'Upgrade to an SUV',cost:1500000,year:Y0+3,infl:'general',custom:'',loan:true,loanType:'car',loanPct:80,loanRate:9.5,loanYears:5},
   ];
   s.assets=[
     {id:uid(),name:'Savings account',type:'savings',value:120000,monthly:0,purpose:'general',auto:false},
@@ -458,7 +470,10 @@ function compute(E){
 
   // month-by-month simulation
   const retM = Math.round((retAge-age)*12);
-  const goals = E.goals.map(g=>{ const y=Math.max(0,(num(g.year)||Y0)-Y0), inf=goalInfl(g,R); return {g,yrs:y,inf,fv:num(g.cost)*Math.pow(1+inf/100,y)}; });
+  const goals = E.goals.map(g=>{ const y=Math.max(0,(num(g.year)||Y0)-Y0), inf=goalInfl(g,R), fv=num(g.cost)*Math.pow(1+inf/100,y);
+    const o={g,yrs:y,inf,fv,down:fv,loanAmt:0,emi:0,rate:0,tenure:0};
+    if(g.loan){ o.lpct=clamp(num(g.loanPct),0,100)/100; o.loanAmt=fv*o.lpct; o.down=fv-o.loanAmt; o.rate=num(g.loanRate); o.tenure=num(g.loanYears)||1; o.emi=emiOf(o.loanAmt,o.rate,o.tenure); o.interest=o.emi*Math.round(o.tenure*12)-o.loanAmt; o.ltvMax=g.loanType==='home'?homeLtvMax(fv):null; }
+    return o; });
   const lastGoalM = goals.reduce((m,x)=>Math.max(m,x.yrs*12),0);
   const horizon = Math.min(Math.max(retM,lastGoalM,12), Math.round((life-age)*12));
   const sim = E.assets.map(a=>{ const t=ASSET_TYPES[a.type]||ASSET_TYPES.other; return {t,v:num(a.value),c:num(a.monthly),i:mrate(num(R[t.r])),p:a.purpose}; });
@@ -473,7 +488,7 @@ function compute(E){
       if(G.yrs*12!==mo) continue;
       const key='g:'+G.g.id, ear=sim.filter(x=>x.p===key);
       const Ev=ear.reduce((a,x)=>a+x.v,0);
-      let need=G.fv; const take=Math.min(Ev,need);
+      let need=G.down; const take=Math.min(Ev,need);
       if(Ev>0) for(const x of ear) x.v-=take*(x.v/Ev);
       need-=take;
       const pool=sim.filter(x=>x.p==='general'&&!x.t.home&&x.t.q!=='locked');
@@ -482,6 +497,7 @@ function compute(E){
       need-=fromGen;
       for(const x of ear){ x.p='general'; x.c=0; }
       goalRes[G.g.id]={earmarked:Ev,fromGen,unfunded:need};
+      if(G.loanAmt>0){ G.existingEmi=ls.reduce((a,l)=>a+(l.b>0?l.emi:0),0); ls.push({b:G.loanAmt,i:G.rate/1200,emi:G.emi}); }
     }
     if(mo===retM) retire=snap(mo);
     if(mo%12===0) points.push(snap(mo));
@@ -493,12 +509,15 @@ function compute(E){
   if(!retire) retire=points[points.length-1];
 
   const goalOut = goals.map(G=>{
-    const res=goalRes[G.g.id]||{earmarked:0,fromGen:0,unfunded:G.fv};
+    const res=goalRes[G.g.id]||{earmarked:0,fromGen:0,unfunded:G.down};
     const months=G.yrs*12, r=blendR(G.yrs,R), short=res.unfunded;
     const earNow=E.assets.filter(a=>a.purpose==='g:'+G.g.id).reduce((s,a)=>s+num(a.value),0);
     return {...G,...res,r,eq:eqShare(G.yrs),short,earNow,
       sipFlat:sipNeeded(short,r,months,0), sipStep:sipNeeded(short,r,months,step),
-      lump:short/Math.pow(1+r/100,G.yrs), funded:G.fv>0?clamp(1-short/G.fv,0,1):1};
+      lump:short/Math.pow(1+r/100,G.yrs), funded:G.down>0?clamp(1-short/G.down,0,1):1,
+      incomeThen: income*Math.pow(1+step,G.yrs),
+      emiRatioThen: G.loanAmt>0 && income>0 ? ((G.existingEmi??emis)+G.emi)/(income*Math.pow(1+step,G.yrs)) : 0,
+      sipFull: G.loanAmt>0 ? sipNeeded(Math.max(0,G.fv-(G.down-short)),r,months,0) : 0};
   }).sort((a,b)=>a.yrs-b.yrs);
 
   const yrsToRet=retAge-age, retYears=life-retAge;
@@ -534,6 +553,8 @@ function scoreOf(M){
   A.push({k:'protect',n:'Insurance',w:20,s:(term+health)/2,term,health,needsTerm});
   let ds = isFinite(M.emiRatio)? (M.emiRatio<=.3?1:clamp(1-(M.emiRatio-.3)/.3,0,1)) : 1;
   if(M.costlyDebt>0) ds*=0.5;
+  const maxThen=M.goalOut.reduce((m,g)=>Math.max(m,g.emiRatioThen||0),0);
+  if(maxThen>.5) ds*=0.6; else if(maxThen>.4) ds*=0.8;
   A.push({k:'debt',n:'Debt',w:15,s:M.income>0?ds:(M.debt>0?0:1)});
   const gs = M.goalOut.length ? M.goalOut.reduce((a,g)=>a+g.funded,0)/M.goalOut.length : 1;
   A.push({k:'goals',n:'Goals',w:15,s:gs});
@@ -556,7 +577,9 @@ function actionsOf(M){
   if(isFinite(M.emiRatio) && M.emiRatio>.4) out.push({k:'emi',a:'debt',t:`Bring EMIs below 40% of income (now ${pct(M.emiRatio)})`,d:'Avoid new loans. Prepay the costliest loan with bonuses, and consider extending tenure only if cash flow is tight.'});
   if(M.income>0 && M.savingsRate<.2 && M.surplus>=0){ const need=.2*(M.income+M.contribAuto)-(M.contribCash+M.contribAuto+Math.max(0,M.surplus));
     out.push({k:'sr',a:'cash',t:`Raise your savings rate to 20% (now ${pct(M.savingsRate)})`,d:`That's about ${inr(Math.max(0,need))} more a month. Set up SIPs to go out on salary day, then spend what's left.`}); }
-  for(const g of M.goalOut){ if(g.short>0) out.push({k:'g:'+g.g.id,a:'goals',t:`${esc(g.g.name||'Goal')}: ${g.yrs>0&&isFinite(g.sipFlat)?`start a SIP of ${inr(g.sipFlat)}/month`:`arrange ${inrS(g.short)} this year`}`,d:`Needed ${inrS(g.fv)} in ${g.g.year}; you're ${pct(g.funded)} there. ${g.yrs>0?`Suggested mix: ${g.eq?pct(g.eq)+' equity, rest debt':'FD / debt / liquid funds only'}${M.step&&isFinite(g.sipStep)?`. Or start at ${inr(g.sipStep)} and raise it ${pct(M.step)} every year`:''}.`:'Use savings or postpone the goal.'}`}); }
+  for(const g of M.goalOut){ if(g.short>0) out.push({k:'g:'+g.g.id,a:'goals',t:`${esc(g.g.name||'Goal')}: ${g.yrs>0&&isFinite(g.sipFlat)?`start a SIP of ${inr(g.sipFlat)}/month`:`arrange ${inrS(g.short)} this year`}`,d:`Needed ${inrS(g.down)}${g.loanAmt>0?' as down payment (rest by loan)':''} in ${g.g.year}; you're ${pct(g.funded)} there. ${g.yrs>0?`Suggested mix: ${g.eq?pct(g.eq)+' equity, rest debt':'FD / debt / liquid funds only'}${M.step&&isFinite(g.sipStep)?`. Or start at ${inr(g.sipStep)} and raise it ${pct(M.step)} every year`:''}.`:'Use savings or postpone the goal.'}`}); }
+  for(const g of M.goalOut){ if(g.loanAmt>0 && g.emiRatioThen>.4) out.push({k:'lr:'+g.g.id,a:'debt',t:`${esc(g.g.name||'Goal')}: the planned ${inr(g.emi)} EMI would take ${pct(g.emiRatioThen)} of income`,d:`In ${g.g.year}, your EMIs would be about ${pct(g.emiRatioThen)} of an expected income of ${inr(g.incomeThen)}/month. Keep it under 40%: make a bigger down payment, choose a cheaper option, or close other loans first. A longer tenure lowers the EMI but raises total interest.`});
+    if(g.loanAmt>0 && g.g.loanType==='personal' && g.yrs>0) out.push({k:'lp:'+g.g.id,a:'debt',t:`${esc(g.g.name||'Goal')}: save instead of a personal loan`,d:`It is ${yrs(g.yrs)} away, so a SIP of ${inr(g.sipFull)}/month avoids about ${inrS(g.interest)} of interest at ${g.rate}%.`}); }
   const R=M.retirement;
   if(R.short>0) out.push({k:'ret',a:'retire',t:`Retirement: invest ${inr(R.sipFlat)}/month more`,d:`You need about ${inrS(R.corpusNeed)} at ${M.retAge}; you're on course for ${inrS(R.avail)}.${M.step&&isFinite(R.sipStep)?` Or start at ${inr(R.sipStep)} and step it up ${pct(M.step)} a year.`:''} Use a mix of about ${pct(R.eq)} equity. Don't withdraw your PF when changing jobs.`});
   const gneed=M.goalOut.reduce((a,g)=>a+(isFinite(g.sipFlat)?g.sipFlat:0),0)+(isFinite(R.sipFlat)?R.sipFlat:0);
@@ -669,12 +692,19 @@ function vReport(M){
     ${row('EMI-to-income ratio','Healthy: under 30%. Danger: above 40–50%.',isFinite(M.emiRatio)?pct(M.emiRatio):'—',isFinite(M.emiRatio)?(M.emiRatio<=.3?'good':M.emiRatio<=.4?'warn':'bad'):null)}
     ${row('Total loans outstanding',`${inr(M.emis)} a month in EMIs`,inrS(M.debt))}
     ${row('High-interest debt (12%+)',M.costlyDebt?M.costlyLoans.map(l=>esc(l.name||LOAN_TYPES[l.type]?.l)+' at '+num(l.rate)+'%').join(', '):'Credit cards and personal loans',M.costlyDebt?inrS(M.costlyDebt):'None',M.costlyDebt?'bad':'good')}
+    ${M.goalOut.some(g=>g.loanAmt>0)?`<h3 class="section-gap" style="font-size:14px">Planned loans for goals</h3><div class="scroll-x"><table><thead><tr><th>Goal</th><th class="n">Loan</th><th class="n">EMI</th><th class="n">From</th><th class="n">EMI / income then</th></tr></thead><tbody>${M.goalOut.filter(g=>g.loanAmt>0).map(g=>`<tr><td>${esc(g.g.name)}<div class="small muted">${g.rate}% · ${yrs(g.tenure)} · interest ${inrS(g.interest)}</div></td><td class="n">${inrS(g.loanAmt)}</td><td class="n">${inr(g.emi)}</td><td class="n">${g.g.year}</td><td class="n">${badge(g.emiRatioThen<=.3?'good':g.emiRatioThen<=.4?'warn':'bad',pct(g.emiRatioThen))}</td></tr>`).join('')}</tbody></table></div><p class="small muted">EMI / income then includes your current loans still running that year, with income growing ${pct(M.step)} a year.</p>`:''}
     ${S.mode==='detailed'&&M.E.loans.length?`<div class="scroll-x section-gap"><table><thead><tr><th>Loan</th><th class="n">Rate</th><th class="n">Closes in</th><th class="n">Interest left</th></tr></thead><tbody>${M.E.loans.filter(l=>num(l.outstanding)>0).map(l=>{const li=loanInfo(l);return `<tr><td>${esc(l.name||LOAN_TYPES[l.type]?.l)}</td><td class="n">${num(l.rate)}%</td><td class="n">${li.ok?monthsLabel(li.months):'never'}</td><td class="n">${li.ok?inrS(li.interest):'—'}</td></tr>`}).join('')}</tbody></table></div>`:''}`,
     learn('What this means & how to improve',`<ul><li><b>Good debt</b> builds an asset or earning power (home, education) at a reasonable rate. <b>Bad debt</b> funds consumption at high rates (credit card rollover, personal loans for gadgets or holidays).</li>
       <li>Credit cards charge 36–45% a year on unpaid balances. Clearing that is a guaranteed 36–45% “return”; clear it before any investing.</li>
       <li>Order of payoff: highest interest rate first (avalanche method).</li>
       <li>Keep total EMIs under 30–40% of take-home pay; lenders also look at this before giving new loans.</li>
-      <li>Home loan prepayment: worth it when the rate is high, but don't use your emergency fund for it. A floating home loan moves with the repo rate (now 6.00%).</li></ul>`))}
+      <li>Home loan prepayment: worth it when the rate is high, but don't use your emergency fund for it. A floating home loan moves with the repo rate (now 6.00%).</li></ul>
+      <h4>Using a loan for a goal</h4><ul><li><b>Borrow for assets or earning power</b> (a home, education) at reasonable rates; <b>save for wants</b> (holidays, gadgets, weddings).</li>
+      <li>Typical rates now: home 8–9.5%, car 9–11%, education 9–12%, gold 9–10%, personal 11–24%, credit card 36–45%.</li>
+      <li>Home: banks finance at most 75–90% of the price; you also pay stamp duty and registration (about 6–8%). Keep the home EMI under about 35% of take-home.</li>
+      <li>Car: “20/4/10”: 20% down, 4–5 years, total vehicle costs under 10% of income.</li>
+      <li>Borrowing brings the goal forward but costs interest. A 20-year home loan at 8.5% repays about 2× the amount borrowed. Prepaying even one extra EMI a year cuts years off.</li>
+      <li>A good credit score (CIBIL 750+) gets lower rates: pay every EMI and card bill on time.</li></ul>`))}
 
   ${sec(4,'Liquidity: how fast can you reach your money?',null,`
     ${bTot>0?`<div class="bar" role="img" aria-label="Liquidity split">${Object.entries(M.buckets).filter(([,v])=>v>0).map(([k,v])=>`<div title="${LIQ[k].l}: ${inr(v)}" style="width:${v/bTot*100}%;background:var(${LIQ[k].c})"></div>`).join('')}</div>
@@ -689,7 +719,7 @@ function vReport(M){
 
   ${sec(5,'Goals: what your dreams will really cost','goals',`
     ${M.goalOut.length?`<div class="scroll-x"><table><thead><tr><th>Goal</th><th class="n">Today</th><th class="n">Then</th><th class="n">On track</th><th class="n">Extra SIP</th></tr></thead><tbody>
-      ${M.goalOut.map(g=>`<tr><td>${esc(g.g.name)||'Untitled'}<div class="small muted">${g.g.year} · ${trimZ(g.inf.toFixed(1))}% inflation</div></td><td class="n">${inrS(num(g.g.cost))}</td><td class="n"><b>${inrS(g.fv)}</b></td><td class="n">${badge(lvl(g.funded),pct(g.funded))}</td><td class="n">${g.short>0?(g.yrs>0&&isFinite(g.sipFlat)?inr(g.sipFlat):'now '+inrS(g.short)):'—'}</td></tr>`).join('')}
+      ${M.goalOut.map(g=>`<tr><td>${esc(g.g.name)||'Untitled'}<div class="small muted">${g.g.year} · ${trimZ(g.inf.toFixed(1))}% inflation</div></td><td class="n">${inrS(num(g.g.cost))}</td><td class="n"><b>${inrS(g.fv)}</b>${g.loanAmt>0?`<div class="small muted">${inrS(g.loanAmt)} loan</div>`:''}</td><td class="n">${badge(lvl(g.funded),pct(g.funded))}</td><td class="n">${g.short>0?(g.yrs>0&&isFinite(g.sipFlat)?inr(g.sipFlat):'now '+inrS(g.short)):'—'}</td></tr>`).join('')}
     </tbody></table></div>`:`<p class="muted">No goals yet. <button class="btn sm" data-tab="goals">Add a goal</button></p>`}`,
     learn('What this means & how to improve',`<ul><li><b>Inflation is the silent goal-killer.</b> At 10% education inflation, a ₹25 L course today costs ₹65 L in 10 years and about ₹95 L in 14.</li>
       <li><b>Rule of 72:</b> 72 ÷ rate = years to double. 6% inflation doubles prices in 12 years; 12% equity returns double money in 6.</li>
@@ -896,16 +926,31 @@ function goalItem(g){
       <label class="f">Inflation type<select data-list="goals" data-id="${g.id}" data-f="infl" data-rerender="1">${Object.entries(INFL_TYPES).map(([k,l])=>`<option value="${k}" ${k===g.infl?'selected':''}>${l}</option>`).join('')}</select><span class="hint"></span></label>
       ${g.infl==='custom'?`<label class="f">Custom inflation %<input type="number" inputmode="decimal" step="any" data-list="goals" data-id="${g.id}" data-f="custom" value="${esc(g.custom)}" placeholder="6"><span class="hint"></span></label>`:''}
     </div>
+    <label class="chk" style="margin-top:10px"><input type="checkbox" data-list="goals" data-id="${g.id}" data-f="loan" data-rerender="1" ${g.loan?'checked':''}> Pay part of this with a loan (home, vehicle, education, urgent need)</label>
+    ${g.loan?`<div class="fields" style="margin-top:8px">
+      <label class="f">Loan type<select data-list="goals" data-id="${g.id}" data-f="loanType" data-rerender="1">${Object.entries(GOAL_LOANS).map(([k,t])=>`<option value="${k}" ${k===g.loanType?'selected':''}>${t.l}</option>`).join('')}</select><span class="hint"></span></label>
+      <label class="f">Loan % of cost<input type="number" inputmode="decimal" min="0" max="100" step="any" data-list="goals" data-id="${g.id}" data-f="loanPct" value="${esc(g.loanPct)}"><span class="hint">Rest is your down payment</span></label>
+      <label class="f">Interest rate %<input type="number" inputmode="decimal" min="0" step="any" data-list="goals" data-id="${g.id}" data-f="loanRate" value="${esc(g.loanRate)}"><span class="hint">Typical ${GOAL_LOANS[g.loanType]?.r??''}%</span></label>
+      <label class="f">Tenure (years)<input type="number" inputmode="decimal" min="1" max="30" step="any" data-list="goals" data-id="${g.id}" data-f="loanYears" value="${esc(g.loanYears)}"><span class="hint">Typical ${GOAL_LOANS[g.loanType]?.t??''} yrs</span></label>
+    </div><p class="small muted" style="margin:6px 0 0">${GOAL_LOANS[g.loanType]?.note||''}</p>`:''}
     <div class="calc" data-calc="goal" data-id="${g.id}"></div>
   </div>`;
 }
 function calcGoal(M,id){
   const g=M.goalOut.find(x=>x.g.id===id); if(!g) return '';
   const tagged=M.E.assets.filter(a=>a.purpose==='g:'+id);
-  return `<div class="spread"><span>Will cost <b>${inrS(g.fv)}</b> in ${g.g.year} (${yrs(g.yrs)} at ${trimZ(g.inf.toFixed(1))}% inflation)</span>${badge(lvl(g.funded),pct(g.funded)+' on track')}</div>
+  const L=g.loanAmt>0, er=g.emiRatioThen, el=er<=.3?'good':er<=.4?'warn':'bad';
+  const loanBox=L?`<div class="notice" style="margin-top:8px">
+      <b>Loan ${inrS(g.loanAmt)}</b> (${pct(g.lpct)}) at ${g.rate}% for ${yrs(g.tenure)} → <b>EMI ${inr(g.emi)}/month</b> from ${g.g.year}; total interest <b>${inrS(g.interest)}</b>.<br>
+      You save the down payment of <b>${inrS(g.down)}</b>.<br>
+      EMIs in ${g.g.year} (incl. other loans still running): ${badge(el,pct(er)+' of expected income')} <span class="small">(income assumed to grow ${pct(M.step)} a year; keep it under 40%)</span>
+      ${g.ltvMax&&g.lpct>g.ltvMax+1e-9?`<br><b style="color:var(--bad)">Banks lend at most ${pct(g.ltvMax)} of a ${inrS(g.fv)} home. Plan a bigger down payment.</b>`:''}
+      ${g.yrs>0&&isFinite(g.sipFull)?`<br><b>Borrow or save?</b> Saving the full amount would need about ${inr(g.sipFull)}/month for ${yrs(g.yrs)}, with no interest. Borrowing: ${g.short>0&&isFinite(g.sipFlat)?inr(g.sipFlat)+'/month now, then ':''}${inr(g.emi)}/month for ${yrs(g.tenure)}, costing ${inrS(g.interest)} extra.`:''}
+    </div>`:'';
+  return `<div class="spread"><span>Will cost <b>${inrS(g.fv)}</b> in ${g.g.year} (${yrs(g.yrs)} at ${trimZ(g.inf.toFixed(1))}% inflation)${L?`; you save <b>${inrS(g.down)}</b>`:''}</span>${badge(lvl(g.funded),pct(g.funded)+(L?' of down payment':' on track'))}</div>
     ${prog(g.funded,lvl(g.funded))}
     <div style="margin-top:8px">${tagged.length?`Tagged: ${tagged.map(a=>esc(a.name||ASSET_TYPES[a.type]?.l)).join(', ')} → about <b>${inrS(g.earmarked)}</b> by then. `:''}${g.fromGen>0?`General savings can cover <b>${inrS(g.fromGen)}</b>. `:''}
-    ${g.short>0?`<br>Gap <b>${inrS(g.short)}</b>. ${g.yrs>0&&isFinite(g.sipFlat)?`Invest <b>${inr(g.sipFlat)}/month</b>${M.step?` (or <b>${inr(g.sipStep)}</b> rising ${pct(M.step)} a year)`:''}, or <b>${inrS(g.lump)}</b> as a lump sum today. Suggested mix: ${g.eq?pct(g.eq)+' equity, rest debt':'FD / debt / liquid funds only'} (≈${trimZ(g.r.toFixed(1))}% a year).`:'It is due this year, so it needs cash now.'}`:'<br><b style="color:var(--good)">Fully funded on your current plan.</b>'}</div>`;
+    ${g.short>0?`<br>${L?'Down payment gap':'Gap'} <b>${inrS(g.short)}</b>. ${g.yrs>0&&isFinite(g.sipFlat)?`Invest <b>${inr(g.sipFlat)}/month</b>${M.step?` (or <b>${inr(g.sipStep)}</b> rising ${pct(M.step)} a year)`:''}, or <b>${inrS(g.lump)}</b> as a lump sum today. Suggested mix: ${g.eq?pct(g.eq)+' equity, rest debt':'FD / debt / liquid funds only'} (≈${trimZ(g.r.toFixed(1))}% a year).`:'It is due this year, so it needs cash now.'}`:`<br><b style="color:var(--good)">${L?'Down payment fully funded':'Fully funded'} on your current plan.</b>`}</div>${loanBox}`;
 }
 function calcRetire(M){
   const R=M.retirement;
@@ -1118,6 +1163,8 @@ function onField(e){
     item[el.dataset.f]=readVal(el);
     if(el.dataset.list==='assets'&&el.dataset.f==='type'){ const t=ASSET_TYPES[item.type]; if(t.home) item.purpose='none'; else if(item.purpose==='none') item.purpose=t.ret?'retirement':'general'; item.auto=!!t.auto; }
     if(el.dataset.list==='loans'&&el.dataset.f==='type') item.rate=LOAN_TYPES[item.type].r;
+    if(el.dataset.list==='goals'&&el.dataset.f==='loan'&&item.loan&&!item.loanType){ const nm=(item.name||'').toLowerCase(); item.loanType=/home|house|flat/.test(nm)?'home':/car|bike|vehicle|scooter/.test(nm)?'car':/educat|college|graduat|study|mba|school/.test(nm)?'education':'personal'; const d=GOAL_LOANS[item.loanType]; item.loanPct=d.p; item.loanRate=d.r; item.loanYears=d.t; }
+    if(el.dataset.list==='goals'&&el.dataset.f==='loanType'){ const d=GOAL_LOANS[item.loanType]; item.loanPct=d.p; item.loanRate=d.r; item.loanYears=d.t; }
   } else return;
   if(el.dataset.money){ const h=el.parentElement.querySelector('.hint'); if(h) h.textContent=num(el.value)?inrS(num(el.value)):(h.dataset.default||''); }
   save();
@@ -1159,7 +1206,7 @@ document.addEventListener('click',e=>{
   else if(act==='sub'){ sub=b.dataset.sub; render(); }
   else if(act==='addAsset'){ const t=ASSET_TYPES[b.dataset.type]; S.assets.push({id:uid(),name:'',type:b.dataset.type,value:'',monthly:'',purpose:t.home?'none':t.ret?'retirement':'general',auto:!!t.auto}); save(); render(); focusLast(); }
   else if(act==='addLoan'){ const t=LOAN_TYPES[b.dataset.type]; S.loans.push({id:uid(),name:t.l,type:b.dataset.type,outstanding:'',rate:t.r,emi:''}); save(); render(); focusLast(); }
-  else if(act==='addGoal'){ const p=GOAL_PRESETS[+b.dataset.i]; S.goals.push(p?{id:uid(),name:p.name,cost:p.cost,year:Y0+p.yrs,infl:p.infl,custom:''}:{id:uid(),name:'',cost:'',year:Y0+5,infl:'general',custom:''}); save(); render(); if(!b.dataset.stay) focusLast(); }
+  else if(act==='addGoal'){ const p=GOAL_PRESETS[+b.dataset.i]; S.goals.push(p?{id:uid(),name:p.name,cost:p.cost,year:Y0+p.yrs,infl:p.infl,custom:'',...(p.loan?{loan:true,loanType:p.loan,loanPct:GOAL_LOANS[p.loan].p,loanRate:GOAL_LOANS[p.loan].r,loanYears:GOAL_LOANS[p.loan].t}:{})}:{id:uid(),name:'',cost:'',year:Y0+5,infl:'general',custom:''}); save(); render(); if(!b.dataset.stay) focusLast(); }
   else if(act==='del'){ const list=b.dataset.list; S[list]=S[list].filter(x=>x.id!==b.dataset.id); if(list==='goals') S.assets.forEach(a=>{ if(a.purpose==='g:'+b.dataset.id) a.purpose='general'; }); save(); render(); }
   else if(act==='resetRates'){ S.rates={...DEFAULT_RATES}; save(); render(); }
   else if(act==='wreset'){ W=WDEF(); render(); }
