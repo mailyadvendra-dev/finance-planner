@@ -1,0 +1,1206 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1b64be">
+<title>Arth – Personal Finance Planner (India)</title>
+<style>
+:root{
+  color-scheme: light;
+  --bg:#f4f5f7; --surface:#ffffff; --surface-2:#f0f2f5; --border:#e1e4e8;
+  --text:#191919; --text-2:#5e6268; --accent:#1b64be; --accent-soft:#e6f0fc;
+  --s1:#257de0; --s2:#f47230; --s3:#00b894; --s4:#f2a600; --s5:#ee7fac;
+  --good:#0a7d28; --warn:#a86a00; --bad:#c62f2f;
+  --good-bg:#e7f5ea; --warn-bg:#fcf2dc; --bad-bg:#fbe7e7;
+  --radius:14px; --shadow:0 1px 2px rgba(0,0,0,.05),0 2px 8px rgba(0,0,0,.04);
+}
+@media (prefers-color-scheme: dark){
+  :root:where(:not([data-theme="light"])){
+    color-scheme: dark;
+    --bg:#111214; --surface:#1b1c1f; --surface-2:#25272b; --border:#33363b;
+    --text:#efefef; --text-2:#a3a7ad; --accent:#519ced; --accent-soft:#1a2a40;
+    --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05; --s5:#e24d8b;
+    --good:#3fbf5f; --warn:#e0a52a; --bad:#ef6a6a;
+    --good-bg:#16301d; --warn-bg:#33280f; --bad-bg:#3a1a1a; --shadow:none;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme: dark;
+  --bg:#111214; --surface:#1b1c1f; --surface-2:#25272b; --border:#33363b;
+  --text:#efefef; --text-2:#a3a7ad; --accent:#519ced; --accent-soft:#1a2a40;
+  --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05; --s5:#e24d8b;
+  --good:#3fbf5f; --warn:#e0a52a; --bad:#ef6a6a;
+  --good-bg:#16301d; --warn-bg:#33280f; --bad-bg:#3a1a1a; --shadow:none;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif;background:var(--bg);color:var(--text);-webkit-text-size-adjust:100%}
+header.top{position:sticky;top:0;z-index:20;background:var(--surface);border-bottom:1px solid var(--border);padding:8px 16px 0;padding-top:max(8px,env(safe-area-inset-top))}
+.top-inner{max-width:1100px;margin:0 auto;display:flex;align-items:center;gap:12px}
+.brand{font-weight:800;font-size:19px;letter-spacing:-.3px}
+.brand small{display:block;font-weight:500;font-size:11.5px;color:var(--text-2);letter-spacing:0}
+.top-score{margin-left:auto;text-align:right;font-size:11.5px;color:var(--text-2);cursor:pointer}
+.top-score b{display:block;font-size:16px;color:var(--text);font-variant-numeric:tabular-nums}
+.icon-btn{border:1px solid var(--border);background:var(--surface-2);color:var(--text);border-radius:10px;height:36px;min-width:36px;cursor:pointer;font-size:16px}
+.privacy{max-width:1100px;margin:6px auto 0;font-size:11.5px;color:var(--good);display:flex;gap:6px;align-items:center}
+nav.tabs{display:flex;gap:4px;max-width:1100px;margin:6px auto 0;padding-bottom:8px}
+nav.tabs button{flex:1;border:0;background:transparent;color:var(--text-2);padding:8px 4px;border-radius:10px;font:inherit;font-weight:650;font-size:13.5px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav.tabs button .ic{font-size:16px;line-height:1}
+nav.tabs button[aria-selected="true"]{background:var(--accent-soft);color:var(--accent)}
+main{max-width:1100px;margin:0 auto;padding:14px 14px 120px}
+@media (max-width:760px){
+  nav.tabs{position:fixed;left:0;right:0;bottom:0;margin:0;background:var(--surface);border-top:1px solid var(--border);padding:4px 4px max(6px,env(safe-area-inset-bottom));z-index:30}
+  nav.tabs button{font-size:11px;padding:6px 0}
+  header.top{padding-bottom:8px}
+}
+.banner{max-width:1100px;margin:10px auto 0;border-radius:12px;padding:10px 12px;font-size:13px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.banner.warn{background:var(--warn-bg);color:var(--text)}
+.banner.info{background:var(--accent-soft);color:var(--text)}
+.banner .btn{margin-left:auto}
+h2{font-size:20px;margin:4px 0 12px;letter-spacing:-.2px}
+h3{font-size:16px;margin:0 0 10px}
+.muted{color:var(--text-2)}
+.small{font-size:12.5px}
+.grid{display:grid;gap:12px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow);min-width:0}
+.card + .card{margin-top:12px}
+.kpi{background:var(--surface-2);border-radius:12px;padding:10px 12px;min-width:0}
+.kpi .lbl{font-size:12px;color:var(--text-2);font-weight:600}
+.kpi .val{font-size:21px;font-weight:750;font-variant-numeric:tabular-nums;margin-top:1px;letter-spacing:-.3px}
+.kpi .sub{font-size:12px;color:var(--text-2);margin-top:1px}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px 12px}
+label.f{display:flex;flex-direction:column;justify-content:flex-end;gap:4px;font-size:12.5px;font-weight:600;color:var(--text-2);min-width:0}
+label.f .hint{font-weight:500;font-size:11.5px;min-height:14px;color:var(--text-2)}
+input,select{font:inherit;font-size:16px;color:var(--text);background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:9px 10px;width:100%;min-width:0}
+input:focus,select:focus{outline:2px solid var(--accent);outline-offset:0;border-color:transparent}
+input[type=range]{padding:0;border:0;background:transparent;accent-color:var(--accent);height:28px}
+label.chk{display:flex;align-items:flex-start;gap:8px;font-size:13px;color:var(--text-2);font-weight:500}
+label.chk input{width:18px;height:18px;flex:none;margin-top:1px}
+.btn{border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:10px;padding:9px 14px;font:inherit;font-weight:650;cursor:pointer;text-decoration:none;display:inline-block}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.ghost{background:transparent}
+.btn.danger{color:var(--bad)}
+.btn.sm{padding:6px 10px;font-size:13px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.spread{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.seg{display:inline-flex;background:var(--surface-2);border-radius:12px;padding:3px;gap:2px}
+.seg button{border:0;background:transparent;color:var(--text-2);font:inherit;font-weight:650;padding:7px 14px;border-radius:9px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--text);box-shadow:var(--shadow)}
+.item{border:1px solid var(--border);border-radius:12px;padding:12px;background:var(--surface)}
+.item + .item{margin-top:10px}
+.item .head{display:flex;gap:8px;align-items:center;margin-bottom:10px}
+.item .head input{font-weight:700}
+.calc{margin-top:10px;padding:10px 12px;background:var(--surface-2);border-radius:10px;font-size:13.5px}
+.calc b{font-variant-numeric:tabular-nums}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px dashed var(--border);background:transparent;color:var(--text);border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}
+.badge{flex:none;display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;border-radius:999px;padding:2px 9px;white-space:nowrap}
+.badge.good{color:var(--good);background:var(--good-bg)}
+.badge.warn{color:var(--warn);background:var(--warn-bg)}
+.badge.bad{color:var(--bad);background:var(--bad-bg)}
+.badge.info{color:var(--accent);background:var(--accent-soft)}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--border);vertical-align:top}
+th{font-size:12px;color:var(--text-2);font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.scroll-x{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.bar{display:flex;gap:2px;height:22px;border-radius:6px;overflow:hidden;background:var(--surface-2);margin:8px 0 10px}
+.bar > div{height:100%;min-width:2px}
+.legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:6px 14px}
+.legend .li{display:flex;gap:8px;align-items:flex-start;font-size:13px}
+.sw{width:12px;height:12px;border-radius:3px;flex:none;margin-top:3px}
+.legend .li b{font-variant-numeric:tabular-nums}
+.progress{height:8px;background:var(--surface-2);border-radius:99px;overflow:hidden;margin-top:6px}
+.progress > div{height:100%;border-radius:99px;background:var(--s1)}
+.progress.good > div{background:var(--good)} .progress.warn > div{background:var(--warn)} .progress.bad > div{background:var(--bad)}
+.chart-wrap{position:relative}
+.chart-wrap svg{display:block;width:100%;height:auto;touch-action:pan-y}
+.tip{position:absolute;pointer-events:none;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:8px 10px;font-size:12.5px;box-shadow:0 4px 16px rgba(0,0,0,.12);min-width:170px;display:none;z-index:5}
+.tip .tr{display:flex;justify-content:space-between;gap:12px;font-variant-numeric:tabular-nums}
+.notice{font-size:13px;color:var(--text-2);background:var(--surface-2);border-radius:10px;padding:10px 12px}
+.section-gap{margin-top:12px}
+details.learn{margin-top:12px;border-top:1px dashed var(--border);padding-top:10px}
+details.learn summary{cursor:pointer;font-weight:650;color:var(--accent);font-size:14px;list-style:none}
+details.learn summary::-webkit-details-marker{display:none}
+details.learn summary::before{content:"▸ "}
+details.learn[open] summary::before{content:"▾ "}
+details.learn .lc{font-size:13.5px;margin-top:6px}
+details.learn h4{margin:10px 0 4px;font-size:13.5px}
+details.learn ul{margin:4px 0;padding-left:18px}
+details.learn li{margin:3px 0}
+details summary{cursor:pointer}
+.sec-h{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.sec-n{flex:none;width:28px;height:28px;border-radius:50%;background:var(--accent);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:14px}
+.sec-h h3{margin:0;flex:1}
+.stat-row{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--border)}
+.stat-row:first-child{border-top:0}
+.stat-row .t{font-weight:650}
+.stat-row .d{font-size:13px;color:var(--text-2)}
+.stat-row .v{margin-left:auto;text-align:right;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.score-hero{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.gauge{position:relative;width:130px;height:130px;flex:none}
+.gauge svg{width:130px;height:130px;transform:rotate(-90deg)}
+.gauge .num{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.gauge .num b{font-size:36px;letter-spacing:-1px;line-height:1}
+.gauge .num span{font-size:12px;color:var(--text-2)}
+.areas{flex:1;min-width:240px}
+.area{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:5px 0}
+.area .nm{font-weight:600;font-size:13.5px}
+.area .progress{grid-column:1/-1;margin-top:0}
+.action{display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--border);align-items:flex-start}
+.action:first-child{border-top:0}
+.action .no{flex:none;width:24px;height:24px;border-radius:50%;background:var(--surface-2);font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center}
+.action .t{font-weight:650}
+.action .d{font-size:13px;color:var(--text-2)}
+.wmini{position:sticky;top:var(--hdr,0px);z-index:10;background:var(--surface);margin:-16px -16px 8px;padding:10px 16px;border-bottom:1px solid var(--border);border-radius:var(--radius) var(--radius) 0 0;display:flex;gap:8px;justify-content:space-between;font-size:12px;color:var(--text-2)}
+.wmini b{display:block;font-size:15px;color:var(--text);font-variant-numeric:tabular-nums}
+@media (min-width:761px){.wmini{display:none}}
+.cmp td.up{color:var(--good);font-weight:700}
+.cmp td.down{color:var(--bad);font-weight:700}
+.slider{padding:8px 0;border-top:1px solid var(--border)}
+.slider:first-child{border-top:0}
+.slider .lab{display:flex;justify-content:space-between;font-weight:600;font-size:14px}
+.slider .lab b{color:var(--accent);font-variant-numeric:tabular-nums}
+.slider .d{font-size:12px;color:var(--text-2)}
+.welcome{text-align:center;padding:26px 18px}
+.welcome h2{font-size:24px}
+.welcome .opts{display:grid;gap:10px;max-width:420px;margin:16px auto 0}
+.welcome .opts .btn{padding:13px 16px;text-align:left}
+.welcome .opts .btn small{display:block;font-weight:500;color:inherit;opacity:.8;font-size:12.5px}
+.ratebox{display:grid;grid-template-columns:1fr 110px;gap:4px 12px;align-items:center;padding:8px 0;border-top:1px solid var(--border)}
+.ratebox:first-of-type{border-top:0}
+.ratebox .note{grid-column:1/-1;font-size:12px;color:var(--text-2)}
+.ratebox .lab{font-weight:600;font-size:14px}
+.pct{position:relative}
+.pct input{padding-right:26px;text-align:right}
+.pct::after{content:"%";position:absolute;right:10px;top:50%;transform:translateY(-50%);color:var(--text-2);font-size:14px}
+.plan-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.print-only{display:none}
+@media print{
+  @page{size:A4;margin:12mm}
+  body{background:#fff;color:#000;font-size:12px}
+  header.top,nav.tabs,.no-print,.banner{display:none!important}
+  .print-only{display:block}
+  main{padding:0;max-width:none}
+  .card{box-shadow:none;border-color:#ccc;break-inside:avoid}
+  details.learn{display:none}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-inner">
+    <div class="brand">Arth<small>Personal finance planner · India</small></div>
+    <div class="top-score" id="topScore" data-tab="report"></div>
+    <button class="icon-btn" id="themeBtn" title="Light / dark" aria-label="Switch light or dark theme">☾</button>
+  </div>
+  <div class="privacy">🔒 Private: your data stays on this device</div>
+  <nav class="tabs" role="tablist">
+    <button data-tab="report" role="tab"><span class="ic">◎</span>Report</button>
+    <button data-tab="inputs" role="tab"><span class="ic">✎</span>Numbers</button>
+    <button data-tab="goals" role="tab"><span class="ic">⚑</span>Goals</button>
+    <button data-tab="whatif" role="tab"><span class="ic">⇄</span>What if</button>
+    <button data-tab="plan" role="tab"><span class="ic">✓</span>Plan</button>
+    <button data-tab="more" role="tab"><span class="ic">⋯</span>More</button>
+  </nav>
+</header>
+<div id="banners" style="padding:0 14px"></div>
+<main id="main"></main>
+<input type="file" id="importFile" accept="application/json,.json" hidden>
+<script type="application/json" id="arth-data"></script>
+<script>
+"use strict";
+const SRC = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+
+/* ============ Benchmarks (India, as of 19 Dec 2026) ============ */
+const RATES_ASOF = '19 Dec 2026';
+const MARKET_INFO = [
+  ['RBI repo rate','6.00%','Raised by 50 bps on 4 Dec 2026'],
+  ['CPI inflation','6.17%','November 2026, above RBI\'s 6% upper band'],
+];
+const RATE_DEFS = [
+  ['inflation','General inflation (long-term)',6,'Inflation','CPI was 6.17% in Nov 2026; long-run average is about 5.5–6%.'],
+  ['eduInfl','Education inflation',10,'Inflation','School and college fees usually rise 8–12% a year.'],
+  ['healthInfl','Medical inflation',12,'Inflation','Hospital and treatment costs rise about 12–14% a year.'],
+  ['savings','Savings account',3,'Cash & deposits','Large banks pay 2.5–3%.'],
+  ['liquid','Liquid / overnight funds',6.25,'Cash & deposits','Moves with the repo rate (6.00%).'],
+  ['fd','Bank FD / RD (1–3 yr)',6.75,'Cash & deposits','Big banks pay about 6.5–7.25% after the Dec 2026 hike.'],
+  ['debt','Debt mutual funds',7,'Cash & deposits','Short-duration and corporate bond funds.'],
+  ['ppf','PPF',7.1,'Government schemes','Oct–Dec 2026 quarter; reset every quarter.'],
+  ['epf','EPF / VPF',8.25,'Government schemes','Declared for FY 2025-26.'],
+  ['ssy','Sukanya Samriddhi Yojana',8.2,'Government schemes','Oct–Dec 2026 quarter.'],
+  ['scss','Senior Citizens Savings Scheme',8.2,'Government schemes','Oct–Dec 2026 quarter.'],
+  ['nsc','NSC / KVP / Post office',7.7,'Government schemes','NSC 7.7%, KVP 7.5%, PO time deposit 5-yr 7.5%.'],
+  ['nps','NPS (auto choice, mixed)',10,'Market-linked','Blend of equity, corporate and government bonds.'],
+  ['eqLarge','Equity – large cap / Nifty 50 index',12,'Market-linked','Nifty 50 TRI has returned about 11–13% a year over long periods.'],
+  ['eqMid','Equity – flexi / mid / small cap',13.5,'Market-linked','Higher expected return with much bigger swings.'],
+  ['stocks','Direct stocks',12,'Market-linked','Assumed in line with the broad market.'],
+  ['hybrid','Hybrid / balanced advantage funds',9.5,'Market-linked','Roughly half equity, half debt.'],
+  ['gold','Gold (SGB, ETF, physical)',9,'Market-linked','Gold in rupees has returned about 9–10% a year over long periods.'],
+  ['re','Real estate',6,'Other','Price growth only; rent not included.'],
+  ['other','Other assets',6,'Other',''],
+  ['cash','Cash in hand',0,'Other',''],
+  ['postRet','Portfolio return after retirement',8,'Retirement','A conservative mix (about 30% equity) during retirement.'],
+];
+const DEFAULT_RATES = Object.fromEntries(RATE_DEFS.map(r=>[r[0],r[2]]));
+const ASSET_TYPES = {
+  savings:{l:'Savings account',r:'savings',q:'instant'},
+  cash:{l:'Cash in hand',r:'cash',q:'instant'},
+  liquid:{l:'Liquid / overnight fund',r:'liquid',q:'instant'},
+  fd:{l:'Bank FD / RD',r:'fd',q:'short'},
+  debt:{l:'Debt mutual fund',r:'debt',q:'short'},
+  hybrid:{l:'Hybrid mutual fund',r:'hybrid',q:'market',eq:.5},
+  eqLarge:{l:'Equity MF – large cap / index',r:'eqLarge',q:'market',eq:1},
+  eqMid:{l:'Equity MF – flexi / mid / small',r:'eqMid',q:'market',eq:1},
+  stocks:{l:'Direct stocks',r:'stocks',q:'market',eq:1},
+  gold:{l:'Gold / SGB / Gold ETF',r:'gold',q:'market'},
+  epf:{l:'EPF / VPF',r:'epf',q:'locked',ret:1,auto:1},
+  ppf:{l:'PPF',r:'ppf',q:'locked',ret:1},
+  nps:{l:'NPS',r:'nps',q:'locked',ret:1,eq:.6},
+  ssy:{l:'Sukanya Samriddhi',r:'ssy',q:'locked'},
+  scss:{l:'SCSS',r:'scss',q:'locked'},
+  nsc:{l:'NSC / KVP / Post office',r:'nsc',q:'locked'},
+  re:{l:'Real estate (investment)',r:'re',q:'locked'},
+  home:{l:'Own home (self-occupied)',r:'re',q:'locked',home:1},
+  other:{l:'Other',r:'other',q:'locked'},
+};
+const LIQ = {
+  instant:{l:'Instant',d:'Same or next day: savings, cash, liquid funds',c:'--s1'},
+  short:{l:'Short notice',d:'Days, maybe a small penalty: FDs, debt funds',c:'--s2'},
+  market:{l:'Market-linked',d:'Sellable in 2–3 days, but value swings: equity, gold',c:'--s3'},
+  locked:{l:'Locked / illiquid',d:'Years or hard to sell: EPF, PPF, NPS, property',c:'--s4'},
+};
+const LOAN_TYPES = {
+  home:{l:'Home loan',r:8.5}, car:{l:'Car / vehicle loan',r:9.5}, personal:{l:'Personal loan',r:13},
+  education:{l:'Education loan',r:10}, gold:{l:'Gold loan',r:9.5}, card:{l:'Credit card dues',r:42},
+  lap:{l:'Loan against property',r:10}, other:{l:'Other',r:12},
+};
+const INFL_TYPES = {general:'General (CPI)',education:'Education',health:'Medical',custom:'Custom %'};
+const GOAL_PRESETS = [
+  {name:"Child's higher education",cost:2500000,yrs:15,infl:'education'},
+  {name:"Child's wedding",cost:2000000,yrs:20,infl:'general'},
+  {name:'Home down payment',cost:2000000,yrs:5,infl:'general'},
+  {name:'New car',cost:1000000,yrs:4,infl:'general'},
+  {name:'Family vacation',cost:300000,yrs:1,infl:'general'},
+  {name:'Medical reserve (parents)',cost:500000,yrs:3,infl:'health'},
+];
+
+/* ============ State ============ */
+const LS_KEY='arth.planner.v1', THEME_KEY='arth.theme';
+const Y0 = new Date().getFullYear();
+const uid = ()=>Math.random().toString(36).slice(2,9);
+function blankState(){
+  return {
+    v:2, mode:'quick',
+    profile:{name:'',age:'',retireAge:60,lifeExp:85,dependents:'',stepUp:5,termCover:'',healthCover:'',emergencyMonths:6},
+    quick:{takeHome:'',expenses:'',essentials:'',emis:'',loanTotal:'',costly:'',cash:'',investments:'',sip:'',retirement:'',epf:'',home:''},
+    income:{salary:'',other:'',bonus:''},
+    expenses:{essential:'',lifestyle:'',insurance:''},
+    assets:[],loans:[],goals:[],commits:{},
+    rates:{...DEFAULT_RATES},
+    updated:null,
+  };
+}
+function personaState(){
+  const s=blankState(); s.mode='detailed';
+  const g1=uid(), g2=uid(), g3=uid();
+  Object.assign(s.profile,{name:'Rahul (sample)',age:32,retireAge:60,lifeExp:85,dependents:2,stepUp:5,termCover:10000000,healthCover:500000,emergencyMonths:6});
+  Object.assign(s.income,{salary:145000,other:0,bonus:150000});
+  Object.assign(s.expenses,{essential:52000,lifestyle:24000,insurance:38000});
+  s.goals=[
+    {id:g2,name:'Europe family trip',cost:350000,year:Y0+1,infl:'general',custom:''},
+    {id:g1,name:"Anaya's graduation",cost:2500000,year:Y0+14,infl:'education',custom:''},
+    {id:g3,name:"Anaya's wedding",cost:2000000,year:Y0+22,infl:'general',custom:''},
+  ];
+  s.assets=[
+    {id:uid(),name:'Savings account',type:'savings',value:120000,monthly:0,purpose:'general',auto:false},
+    {id:uid(),name:'Bank FD',type:'fd',value:250000,monthly:0,purpose:'emergency',auto:false},
+    {id:uid(),name:'Nifty 50 index fund',type:'eqLarge',value:600000,monthly:8000,purpose:'retirement',auto:false},
+    {id:uid(),name:'Flexi cap fund',type:'eqMid',value:300000,monthly:5000,purpose:'g:'+g1,auto:false},
+    {id:uid(),name:'EPF',type:'epf',value:750000,monthly:12000,purpose:'retirement',auto:true},
+    {id:uid(),name:'PPF',type:'ppf',value:280000,monthly:4000,purpose:'retirement',auto:false},
+    {id:uid(),name:'Gold jewellery & SGB',type:'gold',value:150000,monthly:0,purpose:'general',auto:false},
+    {id:uid(),name:'Flat in Wakad (own home)',type:'home',value:8500000,monthly:0,purpose:'none',auto:false},
+  ];
+  s.loans=[
+    {id:uid(),name:'Home loan',type:'home',outstanding:4200000,rate:8.5,emi:38000},
+    {id:uid(),name:'Car loan',type:'car',outstanding:320000,rate:9.5,emi:11000},
+    {id:uid(),name:'Credit card dues',type:'card',outstanding:60000,rate:40,emi:6000},
+  ];
+  s.updated=new Date().toISOString();
+  return s;
+}
+function normalise(d){
+  const s=Object.assign(blankState(), d||{});
+  const b=blankState();
+  for(const k of ['profile','quick','income','expenses']) s[k]=Object.assign(b[k], (d&&d[k])||{});
+  s.rates=Object.assign({...DEFAULT_RATES}, (d&&d.rates)||{});
+  for(const k of ['assets','loans','goals']) if(!Array.isArray(s[k])) s[k]=[];
+  if(!s.commits||typeof s.commits!=='object') s.commits={};
+  if(!d||!d.mode) s.mode = (s.assets.length||s.loans.length)?'detailed':'quick';
+  return s;
+}
+let STORAGE_OK=true;
+try{ localStorage.setItem('arth.t','1'); localStorage.removeItem('arth.t'); }catch(e){ STORAGE_OK=false; }
+let S, REAL=null, persona=false;
+(function load(){
+  let local=null, emb=null;
+  try{ local=JSON.parse(localStorage.getItem(LS_KEY)); }catch(e){}
+  try{ const t=document.getElementById('arth-data').textContent.trim(); if(t) emb=JSON.parse(t); }catch(e){}
+  let d=local;
+  if(emb && (!local || (emb.updated||'')>(local.updated||''))) d=emb;
+  S=normalise(d);
+})();
+let saveTimer, dirtySinceCopy=false;
+function save(){
+  if(persona) return;
+  S.updated=new Date().toISOString(); dirtySinceCopy=true;
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(()=>{ try{ localStorage.setItem(LS_KEY, JSON.stringify(S)); }catch(e){ STORAGE_OK=false; renderBanners(); } },250);
+}
+function hasData(s=S){ return !!(num(s.quick.takeHome)||num(s.income.salary)||s.assets.length||s.goals.length||num(s.profile.age)); }
+
+/* ============ Formatting ============ */
+const nf = new Intl.NumberFormat('en-IN',{maximumFractionDigits:0});
+function num(x){ const v=parseFloat(x); return isFinite(v)?v:0; }
+const trimZ = s => s.includes('.') ? s.replace(/0+$/,'').replace(/\.$/,'') : s;
+function inr(n){ if(!isFinite(n)) return '—'; return (n<0?'−':'')+'₹'+nf.format(Math.round(Math.abs(n))); }
+function inrS(n){
+  if(!isFinite(n)) return '—';
+  const a=Math.abs(n), s=n<0?'−':'';
+  if(a>=1e7) return s+'₹'+trimZ((a/1e7).toFixed(a>=1e9?0:2))+' Cr';
+  if(a>=1e5) return s+'₹'+trimZ((a/1e5).toFixed(2))+' L';
+  return s+'₹'+nf.format(Math.round(a));
+}
+const pct = (x,d=0) => isFinite(x) ? trimZ((x*100).toFixed(d))+'%' : '—';
+const esc = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const mrate = annualPct => Math.pow(1+annualPct/100,1/12)-1;
+const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+function monthsLabel(m){ if(!isFinite(m)) return '—'; m=Math.ceil(m); const y=Math.floor(m/12), r=m%12; return ((y?y+' yr ':'')+(r?r+' mo':'')).trim()||'0 mo'; }
+const yrs = n => n+' '+(n===1?'yr':'yrs');
+
+/* ============ Effective data (quick mode → model) ============ */
+function quickDerived(q, s){
+  const exp=num(q.expenses), ess = (q.essentials!==''&&q.essentials!=null) ? Math.min(num(q.essentials),exp||Infinity) : exp*0.7;
+  const assets=[], loans=[];
+  if(num(q.cash)) assets.push({id:'q-cash',name:'Bank balance & FDs',type:'fd',value:num(q.cash),monthly:0,purpose:'general',auto:false});
+  if(num(q.investments)||num(q.sip)) assets.push({id:'q-inv',name:'Mutual funds, stocks, gold',type:'eqLarge',value:num(q.investments),monthly:num(q.sip),purpose:'general',auto:false});
+  if(num(q.retirement)||num(q.epf)) assets.push({id:'q-ret',name:'EPF, PPF, NPS',type:'epf',value:num(q.retirement),monthly:num(q.epf),purpose:'retirement',auto:true});
+  if(num(q.home)) assets.push({id:'q-home',name:'Own home',type:'home',value:num(q.home),monthly:0,purpose:'none',auto:false});
+  const emis=num(q.emis), costly=num(q.costly);
+  let tot=Math.max(num(q.loanTotal),costly);
+  if(tot<=0 && emis>0) tot=emis*48;
+  if(tot>0){
+    const cs=Math.min(costly,tot), share=cs/tot;
+    if(cs>0) loans.push({id:'q-l1',name:'Credit card / personal loans',type:'card',outstanding:cs,rate:30,emi:Math.max(emis*share,cs*0.05)});
+    if(tot-cs>0) loans.push({id:'q-l2',name:'Other loans (home, car, etc.)',type:'other',outstanding:tot-cs,rate:9,emi:Math.max(0,emis-Math.max(emis*share,cs*0.05))});
+  }
+  return {income:{salary:num(q.takeHome),other:0,bonus:0}, expenses:{essential:ess,lifestyle:Math.max(0,exp-ess),insurance:num(s.expenses.insurance)}, assets, loans};
+}
+function effective(){
+  if(S.mode!=='quick') return S;
+  return Object.assign({}, S, quickDerived(S.quick,S));
+}
+
+/* ============ Engine ============ */
+function eqShare(y){ return y<=3?0 : y<=5?.3 : y<=7?.5 : y<=10?.65 : .75; }
+function blendR(y,R){ const e=eqShare(y); return e*R.eqLarge + (1-e)*(y<=3?R.fd:R.debt); }
+function goalInfl(g,R){ return g.infl==='education'?R.eduInfl : g.infl==='health'?R.healthInfl : g.infl==='custom'?num(g.custom) : R.inflation; }
+function sipFactor(annualR, months, step){ const i=mrate(annualR); let f=0; for(let k=0;k<months;k++) f+=Math.pow(1+step,Math.floor(k/12))*Math.pow(1+i,months-1-k); return f; }
+function sipNeeded(x, annualR, months, step){ if(x<=0) return 0; if(months<1) return Infinity; return x/sipFactor(annualR,months,step); }
+function loanInfo(l){
+  const P=num(l.outstanding), i=num(l.rate)/1200, E=num(l.emi);
+  if(P<=0) return {months:0,interest:0,ok:true};
+  if(E<=0) return {months:Infinity,interest:Infinity,ok:false};
+  if(i===0) return {months:P/E,interest:0,ok:true};
+  if(E<=P*i) return {months:Infinity,interest:Infinity,ok:false};
+  const n=-Math.log(1-P*i/E)/Math.log(1+i);
+  return {months:n,interest:E*n-P,ok:true};
+}
+
+function compute(E){
+  const R=E.rates, p=E.profile;
+  const age=num(p.age)||30, retAge=Math.max(num(p.retireAge)||60, age), life=Math.max(num(p.lifeExp)||85, retAge+1);
+  const step=num(p.stepUp)/100;
+  const income = num(E.income.salary)+num(E.income.other)+num(E.income.bonus)/12;
+  const essential=num(E.expenses.essential), lifestyle=num(E.expenses.lifestyle);
+  const spend = essential+lifestyle;
+  const premium = num(E.expenses.insurance)/12;
+  const emis = E.loans.reduce((a,l)=>a+(num(l.outstanding)>0?num(l.emi):0),0);
+  const contribCash = E.assets.reduce((a,x)=>a+(x.auto?0:num(x.monthly)),0);
+  const contribAuto = E.assets.reduce((a,x)=>a+(x.auto?num(x.monthly):0),0);
+  const surplus = income - spend - premium - emis - contribCash;
+  const grossIncome = income + contribAuto;
+  const savingsRate = grossIncome>0 ? (contribCash+contribAuto+Math.max(surplus,0))/grossIncome : NaN;
+  const emiRatio = income>0 ? emis/income : NaN;
+
+  let totalAssets=0, homeVal=0, investable=0, eqVal=0;
+  const buckets={instant:0,short:0,market:0,locked:0};
+  for(const a of E.assets){
+    const t=ASSET_TYPES[a.type]||ASSET_TYPES.other, v=num(a.value);
+    totalAssets+=v;
+    if(t.home){ homeVal+=v; continue; }
+    buckets[t.q]+=v; investable+=v; eqVal+=v*(t.eq||0);
+  }
+  const debt = E.loans.reduce((a,l)=>a+num(l.outstanding),0);
+  const costlyLoans = E.loans.filter(l=>num(l.outstanding)>0 && num(l.rate)>=12);
+  const costlyDebt = costlyLoans.reduce((a,l)=>a+num(l.outstanding),0);
+  const netWorth = totalAssets-debt;
+  const emNeedMonthly = essential+emis+premium;
+  const emTargetMonths = num(p.emergencyMonths)||6;
+  const emTarget = emTargetMonths*emNeedMonthly;
+  let emAvail=0;
+  for(const a of E.assets){ const t=ASSET_TYPES[a.type]||ASSET_TYPES.other; if((t.q==='instant'||t.q==='short') && (a.purpose==='emergency'||a.purpose==='general')) emAvail+=num(a.value); }
+  const emMonths = emNeedMonthly>0 ? emAvail/emNeedMonthly : (emAvail>0?Infinity:0);
+
+  // month-by-month simulation
+  const retM = Math.round((retAge-age)*12);
+  const goals = E.goals.map(g=>{ const y=Math.max(0,(num(g.year)||Y0)-Y0), inf=goalInfl(g,R); return {g,yrs:y,inf,fv:num(g.cost)*Math.pow(1+inf/100,y)}; });
+  const lastGoalM = goals.reduce((m,x)=>Math.max(m,x.yrs*12),0);
+  const horizon = Math.min(Math.max(retM,lastGoalM,12), Math.round((life-age)*12));
+  const sim = E.assets.map(a=>{ const t=ASSET_TYPES[a.type]||ASSET_TYPES.other; return {t,v:num(a.value),c:num(a.monthly),i:mrate(num(R[t.r])),p:a.purpose}; });
+  const ls = E.loans.map(l=>({b:num(l.outstanding),i:num(l.rate)/1200,emi:num(l.emi)}));
+  const points=[], goalRes={}; let retire=null;
+  const snap=mo=>{ let inv=0,home=0,ret=0,gen=0;
+    for(const x of sim){ if(x.t.home) home+=x.v; else inv+=x.v; if(x.p==='retirement') ret+=x.v; if(x.p==='general'&&!x.t.home) gen+=x.v; }
+    const lo=ls.reduce((a,l)=>a+l.b,0);
+    return {mo,age:age+mo/12,year:Y0+mo/12,inv,home,loans:lo,nw:inv+home-lo,ret,gen}; };
+  for(let mo=0; mo<=horizon; mo++){
+    for(const G of goals){
+      if(G.yrs*12!==mo) continue;
+      const key='g:'+G.g.id, ear=sim.filter(x=>x.p===key);
+      const Ev=ear.reduce((a,x)=>a+x.v,0);
+      let need=G.fv; const take=Math.min(Ev,need);
+      if(Ev>0) for(const x of ear) x.v-=take*(x.v/Ev);
+      need-=take;
+      const pool=sim.filter(x=>x.p==='general'&&!x.t.home&&x.t.q!=='locked');
+      const P=pool.reduce((a,x)=>a+x.v,0), fromGen=Math.min(P,need);
+      if(P>0) for(const x of pool) x.v-=fromGen*(x.v/P);
+      need-=fromGen;
+      for(const x of ear){ x.p='general'; x.c=0; }
+      goalRes[G.g.id]={earmarked:Ev,fromGen,unfunded:need};
+    }
+    if(mo===retM) retire=snap(mo);
+    if(mo%12===0) points.push(snap(mo));
+    if(mo===horizon) break;
+    const yr=Math.floor(mo/12);
+    for(const x of sim){ x.v=x.v*(1+x.i); if(mo<retM) x.v+=x.c*Math.pow(1+step,yr); }
+    for(const l of ls){ if(l.b>0){ l.b=l.b*(1+l.i)-l.emi; if(l.b<0) l.b=0; } }
+  }
+  if(!retire) retire=points[points.length-1];
+
+  const goalOut = goals.map(G=>{
+    const res=goalRes[G.g.id]||{earmarked:0,fromGen:0,unfunded:G.fv};
+    const months=G.yrs*12, r=blendR(G.yrs,R), short=res.unfunded;
+    const earNow=E.assets.filter(a=>a.purpose==='g:'+G.g.id).reduce((s,a)=>s+num(a.value),0);
+    return {...G,...res,r,eq:eqShare(G.yrs),short,earNow,
+      sipFlat:sipNeeded(short,r,months,0), sipStep:sipNeeded(short,r,months,step),
+      lump:short/Math.pow(1+r/100,G.yrs), funded:G.fv>0?clamp(1-short/G.fv,0,1):1};
+  }).sort((a,b)=>a.yrs-b.yrs);
+
+  const yrsToRet=retAge-age, retYears=life-retAge;
+  const monthlyExpNow=spend+premium;
+  const expAtRet=monthlyExpNow*12*Math.pow(1+R.inflation/100,yrsToRet);
+  const q=(1+R.inflation/100)/(1+R.postRet/100);
+  const corpusNeed=Math.abs(1-q)<1e-9 ? expAtRet*retYears : expAtRet*(1-Math.pow(q,retYears))/(1-q);
+  const retAvail=(retire?.ret||0)+(retire?.gen||0);
+  const retShort=Math.max(0,corpusNeed-retAvail), retR=blendR(yrsToRet,R);
+  const retirement={yrsToRet,retYears,monthlyExpNow,expAtRet,corpusNeed,dedicated:retire?.ret||0,general:retire?.gen||0,avail:retAvail,short:retShort,
+    r:retR,eq:eqShare(yrsToRet),sipFlat:sipNeeded(retShort,retR,retM,0),sipStep:sipNeeded(retShort,retR,retM,step),
+    funded:corpusNeed>0?clamp(retAvail/corpusNeed,0,1):1,monthlyAtRet:expAtRet/12,year:Y0+Math.round(yrsToRet)};
+
+  const termNeed = 10*income*12 + debt;
+  const M={E,R,age,retAge,life,step,income,essential,lifestyle,spend,premium,emis,contribCash,contribAuto,surplus,savingsRate,emiRatio,
+    totalAssets,homeVal,investable,eqVal,buckets,debt,costlyLoans,costlyDebt,netWorth,emNeedMonthly,emTarget,emTargetMonths,emAvail,emMonths,
+    points,goalOut,retirement,termNeed,horizon,retM};
+  M.score=scoreOf(M);
+  return M;
+}
+
+/* ============ Health score ============ */
+function lvl(x){ return x>=.75?'good':x>=.4?'warn':'bad'; }
+const LVL_TXT={good:'✓ On track',warn:'! Needs work',bad:'✕ Act now'};
+function scoreOf(M){
+  const p=M.E.profile, A=[];
+  const sr = M.surplus<0 ? 0 : clamp((M.savingsRate||0)/0.25,0,1);
+  A.push({k:'cash',n:'Cash flow',w:15,s:M.income>0?sr:0});
+  A.push({k:'emergency',n:'Emergency fund',w:15,s:M.emNeedMonthly>0?clamp(M.emMonths/M.emTargetMonths,0,1):(M.emAvail>0?1:0)});
+  const needsTerm = num(p.dependents)>0 || M.debt>0;
+  const term = needsTerm ? (M.termNeed>0?clamp(num(p.termCover)/M.termNeed,0,1):0) : 1;
+  const health = clamp(num(p.healthCover)/1000000,0,1);
+  A.push({k:'protect',n:'Insurance',w:20,s:(term+health)/2,term,health,needsTerm});
+  let ds = isFinite(M.emiRatio)? (M.emiRatio<=.3?1:clamp(1-(M.emiRatio-.3)/.3,0,1)) : 1;
+  if(M.costlyDebt>0) ds*=0.5;
+  A.push({k:'debt',n:'Debt',w:15,s:M.income>0?ds:(M.debt>0?0:1)});
+  const gs = M.goalOut.length ? M.goalOut.reduce((a,g)=>a+g.funded,0)/M.goalOut.length : 1;
+  A.push({k:'goals',n:'Goals',w:15,s:gs});
+  A.push({k:'retire',n:'Retirement',w:20,s:M.retirement.funded});
+  A.forEach(a=>{ a.lvl=lvl(a.s); a.pts=a.w*a.s; });
+  const total=Math.round(A.reduce((a,x)=>a+x.pts,0));
+  return {total,areas:A,lvl:total>=75?'good':total>=50?'warn':'bad',label:total>=75?'Healthy':total>=50?'Fair':'Needs attention'};
+}
+
+/* ============ Action plan ============ */
+function actionsOf(M){
+  const out=[], p=M.E.profile, free=Math.max(0,M.surplus);
+  if(M.income>0 && M.surplus<0) out.push({k:'neg',a:'cash',t:`Fix your monthly shortfall of ${inr(-M.surplus)}`,d:'You spend, repay and invest more than you earn. Cut lifestyle spending first, then pause the least important SIP until the gap closes.'});
+  if(M.costlyDebt>0) out.push({k:'costly',a:'debt',t:`Clear ${inrS(M.costlyDebt)} of high-interest debt`,d:`${M.costlyLoans.map(l=>esc(l.name||LOAN_TYPES[l.type]?.l)+' at '+num(l.rate)+'%').join(', ')}. No investment beats this interest. Use spare savings or put your surplus here first${free>0?`; at ${inr(free)}/month it takes about ${monthsLabel(M.costlyDebt/free)}`:''}.`});
+  if(M.emNeedMonthly>0 && M.emAvail<M.emTarget){ const gap=M.emTarget-M.emAvail;
+    out.push({k:'emerg',a:'emergency',t:`Build your emergency fund by ${inrS(gap)}`,d:`Target ${M.emTargetMonths} months of essentials + EMIs = ${inrS(M.emTarget)}. Keep it in a savings account, sweep-in FD or liquid fund, not in equity${free>0?`. Setting aside half your surplus (${inr(free/2)}/month) gets you there in about ${monthsLabel(gap/(free/2))}`:''}.`}); }
+  const sc=M.score.areas.find(a=>a.k==='protect');
+  if(sc.needsTerm && sc.term<1) out.push({k:'term',a:'protect',t:`Add ${inrS(M.termNeed-num(p.termCover))} of term life cover`,d:`Suggested cover is about ${inrS(M.termNeed)} (10× yearly income + loans). Buy a pure term plan; it is the cheapest way to protect your family. Don't rely only on employer cover.`});
+  if(sc.health<1) out.push({k:'health',a:'protect',t:`Raise health cover to at least ₹10 L`,d:`You have ${num(p.healthCover)?inrS(num(p.healthCover)):'no'} cover. Take your own family floater, separate from your employer's, and add a super top-up, which is cheap for large covers.`});
+  if(isFinite(M.emiRatio) && M.emiRatio>.4) out.push({k:'emi',a:'debt',t:`Bring EMIs below 40% of income (now ${pct(M.emiRatio)})`,d:'Avoid new loans. Prepay the costliest loan with bonuses, and consider extending tenure only if cash flow is tight.'});
+  if(M.income>0 && M.savingsRate<.2 && M.surplus>=0){ const need=.2*(M.income+M.contribAuto)-(M.contribCash+M.contribAuto+Math.max(0,M.surplus));
+    out.push({k:'sr',a:'cash',t:`Raise your savings rate to 20% (now ${pct(M.savingsRate)})`,d:`That's about ${inr(Math.max(0,need))} more a month. Set up SIPs to go out on salary day, then spend what's left.`}); }
+  for(const g of M.goalOut){ if(g.short>0) out.push({k:'g:'+g.g.id,a:'goals',t:`${esc(g.g.name||'Goal')}: ${g.yrs>0&&isFinite(g.sipFlat)?`start a SIP of ${inr(g.sipFlat)}/month`:`arrange ${inrS(g.short)} this year`}`,d:`Needed ${inrS(g.fv)} in ${g.g.year}; you're ${pct(g.funded)} there. ${g.yrs>0?`Suggested mix: ${g.eq?pct(g.eq)+' equity, rest debt':'FD / debt / liquid funds only'}${M.step&&isFinite(g.sipStep)?`. Or start at ${inr(g.sipStep)} and raise it ${pct(M.step)} every year`:''}.`:'Use savings or postpone the goal.'}`}); }
+  const R=M.retirement;
+  if(R.short>0) out.push({k:'ret',a:'retire',t:`Retirement: invest ${inr(R.sipFlat)}/month more`,d:`You need about ${inrS(R.corpusNeed)} at ${M.retAge}; you're on course for ${inrS(R.avail)}.${M.step&&isFinite(R.sipStep)?` Or start at ${inr(R.sipStep)} and step it up ${pct(M.step)} a year.`:''} Use a mix of about ${pct(R.eq)} equity. Don't withdraw your PF when changing jobs.`});
+  const gneed=M.goalOut.reduce((a,g)=>a+(isFinite(g.sipFlat)?g.sipFlat:0),0)+(isFinite(R.sipFlat)?R.sipFlat:0);
+  if(gneed>free && gneed>0) out.push({k:'gap',a:'goals',t:`Find ${inr(gneed-free)}/month for your goals`,d:`Goals and retirement need ${inr(gneed)}/month more, but you have ${inr(free)} free. Options: cut lifestyle spending, raise SIPs with every salary hike, push goal dates out, or lower goal amounts.`});
+  if(M.investable>0){ const eq=M.eqVal/M.investable, sug=clamp((100-M.age)/100,.3,.8);
+    if(Math.abs(eq-sug)>.15) out.push({k:'mix',a:'retire',t:`Review your equity share (${pct(eq)} now)`,d:`A common guide for age ${M.age} is about ${pct(sug)} in equity for long-term money. Adjust to your comfort with risk.`}); }
+  out.push({k:'review',a:'all',t:'Review this plan every year',d:'Update your numbers after each appraisal, and after big events like marriage, a child, a new job or a home purchase. Export a backup each time.'});
+  return out;
+}
+
+/* ============ Rendering helpers ============ */
+let tab = (location.hash.slice(1)||'').split('/')[0] || (hasData()?'report':'report');
+let sub = 'me';
+let W = null; // what-if settings
+const main=document.getElementById('main');
+const ACC = {get:(k)=>k.split('.').reduce((o,p)=>o?.[p],S) ?? '', set:(k,v)=>{ const ps=k.split('.'); let o=S; for(let i=0;i<ps.length-1;i++) o=o[ps[i]]; o[ps.at(-1)]=v; }};
+function fMoney(label,k,hint='',ph='0'){ const v=ACC.get(k); return `<label class="f">${label}<input type="number" inputmode="decimal" min="0" step="any" data-k="${k}" data-money="1" value="${v===''?'':esc(v)}" placeholder="${ph}"><span class="hint" data-default="${esc(hint)}">${v!==''&&num(v)?inrS(num(v)):hint}</span></label>`; }
+function fNum(label,k,hint='',ph=''){ const v=ACC.get(k); return `<label class="f">${label}<input type="number" inputmode="decimal" step="any" data-k="${k}" value="${v===''?'':esc(v)}" placeholder="${ph}"><span class="hint">${hint}</span></label>`; }
+function learn(title, html){ return `<details class="learn"><summary>${title}</summary><div class="lc">${html}</div></details>`; }
+function prog(x,l){ return `<div class="progress ${l||''}"><div style="width:${clamp(x,0,1)*100}%"></div></div>`; }
+function badge(l,txt){ return `<span class="badge ${l}">${txt||LVL_TXT[l]}</span>`; }
+
+function render(){
+  document.querySelectorAll('nav.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===tab));
+  const M=compute(effective());
+  topBar(M);
+  renderBanners();
+  const views={report:vReport,inputs:vInputs,goals:vGoals,whatif:vWhatIf,plan:vPlan,more:vMore};
+  main.innerHTML=(views[tab]||vReport)(M);
+  fillCalcs(M);
+  if(tab==='report') drawChart('nwChart',[{name:'Net worth',pts:M.points,c:'--s1'}],M);
+  if(tab==='whatif') updateWhatIf();
+  setHdr();
+}
+function setHdr(){ document.documentElement.style.setProperty('--hdr',(innerWidth<=760?document.querySelector('header.top').offsetHeight:0)+'px'); }
+function topBar(M){ const el=document.getElementById('topScore'); el.innerHTML = hasData()?`Health score<b>${M.score.total}/100</b>`:''; }
+function renderBanners(){
+  const b=[];
+  if(persona) b.push(`<div class="banner info no-print"><span>👀 You're viewing the sample: <b>Rahul, 32, Pune</b>. Changes here aren't saved.</span><button class="btn sm primary" data-act="exitPersona">Back to my data</button></div>`);
+  else if(!STORAGE_OK) b.push(`<div class="banner warn no-print"><span>⚠ This viewer can't save your data, so it will be lost when you close it. Open the link or file in a normal Chrome or Safari tab (see More → How to open), or tap “Save my copy” to keep a file with your numbers.</span><button class="btn sm" data-act="saveCopy">Save my copy</button></div>`);
+  document.getElementById('banners').innerHTML=b.join('');
+}
+
+/* ============ Report ============ */
+function vWelcome(){
+  return `<div class="card welcome">
+    <h2>Welcome to Arth</h2>
+    <p class="muted">Enter a few numbers and see your complete financial health: cash flow, safety net, debt, liquidity, goals and retirement, with a score out of 100 and a personal action plan.</p>
+    <div class="opts">
+      <button class="btn primary" data-act="start" data-mode="quick">Quick start (about 5 minutes)<small>About a dozen rough numbers. Good for a first look.</small></button>
+      <button class="btn" data-act="start" data-mode="detailed">Detailed setup<small>Every account, loan and investment for a precise plan.</small></button>
+      <button class="btn" data-act="persona">See a sample: Rahul, 32, Pune<small>Explore with example numbers. Your data isn't touched.</small></button>
+    </div>
+    <p class="small muted" style="margin-top:18px">🔒 Everything you enter stays in this browser on this device. Nothing is sent anywhere.<br>This is an educational tool, not investment advice.</p>
+  </div>`;
+}
+function vReport(M){
+  if(!hasData()) return vWelcome();
+  const sc=M.score, R=M.retirement, A=Object.fromEntries(sc.areas.map(a=>[a.k,a]));
+  const circ=2*Math.PI*54, off=circ*(1-sc.total/100);
+  const sec=(n,title,area,body,lrn)=>`<div class="card"><div class="sec-h"><span class="sec-n">${n}</span><h3>${title}</h3>${area?badge(A[area].lvl):''}</div>${body}${lrn||''}</div>`;
+  const row=(t,d,v,l)=>`<div class="stat-row">${l?badge(l,l==='good'?'✓':l==='warn'?'!':'✕'):''}<div><div class="t">${t}</div>${d?`<div class="d">${d}</div>`:''}</div><div class="v">${v}</div></div>`;
+  const sr=M.savingsRate;
+  const flow=[['Living expenses',M.spend,'--s1'],['EMIs',M.emis,'--s2'],['Insurance',M.premium,'--s3'],['Investing',M.contribCash+M.contribAuto,'--s4'],['Surplus',Math.max(0,M.surplus),'--s5']];
+  const flowTot=flow.reduce((a,x)=>a+x[1],0);
+  const bTot=Object.values(M.buckets).reduce((a,b)=>a+b,0);
+  const due12=M.goalOut.filter(g=>g.yrs<=1).reduce((a,g)=>a+g.fv,0);
+  const freeLiquid=Math.max(0,M.emAvail-M.emTarget);
+  const res12=freeLiquid+Math.max(0,M.surplus)*12+M.goalOut.filter(g=>g.yrs<=1).reduce((a,g)=>a+g.earNow,0);
+  const near=M.goalOut.filter(g=>g.yrs<=3);
+  const pc=M.E.profile, P=A.protect;
+  return `
+  <div class="card">
+    <div class="score-hero">
+      <div class="gauge" role="img" aria-label="Health score ${sc.total} out of 100">
+        <svg viewBox="0 0 130 130"><circle cx="65" cy="65" r="54" fill="none" stroke="var(--surface-2)" stroke-width="12"/><circle cx="65" cy="65" r="54" fill="none" stroke="var(--${sc.lvl})" stroke-width="12" stroke-linecap="round" stroke-dasharray="${circ}" stroke-dashoffset="${off}"/></svg>
+        <div class="num"><b>${sc.total}</b><span>out of 100</span></div>
+      </div>
+      <div class="areas">
+        <div class="spread" style="margin-bottom:4px"><h3 style="margin:0">Financial health: ${sc.label}</h3>${badge(sc.lvl,sc.lvl==='good'?'✓ Healthy':sc.lvl==='warn'?'! Fair':'✕ Needs attention')}</div>
+        ${sc.areas.map(a=>`<div class="area"><span class="nm">${a.n}</span><span class="small"><b>${Math.round(a.pts)}</b>/${a.w} ${badge(a.lvl,a.lvl==='good'?'✓':a.lvl==='warn'?'!':'✕')}</span>${prog(a.s,a.lvl)}</div>`).join('')}
+      </div>
+    </div>
+    ${learn('How the score works',`<p>Six areas add up to 100: Cash flow 15, Emergency fund 15, Insurance 20, Debt 15, Goals 15, Retirement 20. Each area earns points in proportion to how close you are to a healthy benchmark. Green (✓) means on track (75%+ of the points), amber (!) needs work, red (✕) needs action now.</p><p>The score is a teaching aid, not a credit score. The sections below explain each area and how to improve it.</p>`)}
+  </div>
+
+  ${sec(1,'Cash flow: where your money goes','cash',`
+    <div class="grid g3">
+      <div class="kpi"><div class="lbl">Monthly income</div><div class="val">${inrS(M.income)}</div><div class="sub">take-home${M.contribAuto?' + '+inrS(M.contribAuto)+' EPF':''}</div></div>
+      <div class="kpi"><div class="lbl">Uncommitted surplus</div><div class="val" style="color:var(${M.surplus<0?'--bad':'--text'})">${inr(M.surplus)}</div><div class="sub">left each month</div></div>
+      <div class="kpi"><div class="lbl">Savings rate</div><div class="val">${pct(sr)}</div><div class="sub">target 20%+</div></div>
+    </div>
+    ${flowTot>0?`<div class="bar" role="img" aria-label="Monthly money split">${flow.filter(f=>f[1]>0).map(f=>`<div title="${f[0]}: ${inr(f[1])}" style="width:${f[1]/flowTot*100}%;background:var(${f[2]})"></div>`).join('')}</div>
+    <div class="legend">${flow.map(f=>`<div class="li"><span class="sw" style="background:var(${f[2]})"></span><span>${f[0]} <b>${inrS(f[1])}</b> <span class="muted">(${pct(f[1]/flowTot)})</span></span></div>`).join('')}</div>`:''}
+    ${M.surplus<0?`<div class="notice section-gap" style="color:var(--bad)">You're short ${inr(-M.surplus)} every month. Something has to give: spending, EMIs or SIPs.</div>`:''}`,
+    learn('What this means & how to improve',`<p><b>Surplus</b> is what is left after living expenses, EMIs, insurance and planned investments. <b>Savings rate</b> = (investments + surplus) ÷ income.</p>
+      <h4>Benchmarks</h4><ul><li>Savings rate: 20% is healthy, 30%+ is excellent.</li><li>A rough split many planners use: 50% needs, 30% wants, 20% savings.</li></ul>
+      <h4>How to improve</h4><ul><li><b>Pay yourself first:</b> set SIPs to go out on salary day, then spend the rest.</li><li>Track spending for one month; most people find 10–15% they don't miss.</li><li>Raise SIPs with every salary hike (step-up), before lifestyle catches up.</li><li>Put bonuses and windfalls toward goals or loan prepayment.</li></ul>`))}
+
+  ${sec(2,'Safety net: emergency fund & insurance',null,`
+    ${row('Emergency fund',`${inrS(M.emAvail)} in savings, FDs and liquid funds vs ${inrS(M.emTarget)} target (${M.emTargetMonths} months of essentials + EMIs)`,isFinite(M.emMonths)?trimZ(M.emMonths.toFixed(1))+' months':'—',A.emergency.lvl)}
+    ${prog(A.emergency.s,A.emergency.lvl)}
+    ${P.needsTerm?row('Term life cover',`Suggested about ${inrS(M.termNeed)} (10× yearly income + loans)`,num(pc.termCover)?inrS(num(pc.termCover)):'None',lvl(P.term)):row('Term life cover','No dependents or loans entered, so not essential right now.',num(pc.termCover)?inrS(num(pc.termCover)):'—','good')}
+    ${row('Health cover','Aim for ₹10 L+ for a family',num(pc.healthCover)?inrS(num(pc.healthCover)):'None',lvl(P.health))}`,
+    learn('What this means & how to improve',`<h4>Emergency fund</h4><ul><li>Money for job loss, medical bills or urgent repairs, so you never sell investments or borrow at high rates in a crisis.</li><li>Keep 6 months of essential expenses + EMIs (9–12 months if income is irregular or single-earner).</li><li>Park it in a savings account, sweep-in FD or liquid fund. <b>Not in equity</b>.</li></ul>
+      <h4>Life insurance</h4><ul><li>If anyone depends on your income, buy <b>pure term insurance</b> of 10–15× yearly income plus loans. It's cheap compared with the cover it gives.</li><li>Endowment, money-back and ULIP plans mix insurance with investment and usually give low cover and low returns.</li></ul>
+      <h4>Health insurance</h4><ul><li>Have your own family floater of ₹10 L+ even if your employer covers you; that cover ends with the job.</li><li>A super top-up (e.g. ₹20–50 L above a ₹5 L deductible) adds large cover cheaply.</li><li>Cover parents with a separate policy.</li></ul>`))}
+
+  ${sec(3,'Debt: EMIs and costly loans','debt',`
+    ${row('EMI-to-income ratio','Healthy: under 30%. Danger: above 40–50%.',isFinite(M.emiRatio)?pct(M.emiRatio):'—',isFinite(M.emiRatio)?(M.emiRatio<=.3?'good':M.emiRatio<=.4?'warn':'bad'):null)}
+    ${row('Total loans outstanding',`${inr(M.emis)} a month in EMIs`,inrS(M.debt))}
+    ${row('High-interest debt (12%+)',M.costlyDebt?M.costlyLoans.map(l=>esc(l.name||LOAN_TYPES[l.type]?.l)+' at '+num(l.rate)+'%').join(', '):'Credit cards and personal loans',M.costlyDebt?inrS(M.costlyDebt):'None',M.costlyDebt?'bad':'good')}
+    ${S.mode==='detailed'&&M.E.loans.length?`<div class="scroll-x section-gap"><table><thead><tr><th>Loan</th><th class="n">Rate</th><th class="n">Closes in</th><th class="n">Interest left</th></tr></thead><tbody>${M.E.loans.filter(l=>num(l.outstanding)>0).map(l=>{const li=loanInfo(l);return `<tr><td>${esc(l.name||LOAN_TYPES[l.type]?.l)}</td><td class="n">${num(l.rate)}%</td><td class="n">${li.ok?monthsLabel(li.months):'never'}</td><td class="n">${li.ok?inrS(li.interest):'—'}</td></tr>`}).join('')}</tbody></table></div>`:''}`,
+    learn('What this means & how to improve',`<ul><li><b>Good debt</b> builds an asset or earning power (home, education) at a reasonable rate. <b>Bad debt</b> funds consumption at high rates (credit card rollover, personal loans for gadgets or holidays).</li>
+      <li>Credit cards charge 36–45% a year on unpaid balances. Clearing that is a guaranteed 36–45% “return”; clear it before any investing.</li>
+      <li>Order of payoff: highest interest rate first (avalanche method).</li>
+      <li>Keep total EMIs under 30–40% of take-home pay; lenders also look at this before giving new loans.</li>
+      <li>Home loan prepayment: worth it when the rate is high, but don't use your emergency fund for it. A floating home loan moves with the repo rate (now 6.00%).</li></ul>`))}
+
+  ${sec(4,'Liquidity: how fast can you reach your money?',null,`
+    ${bTot>0?`<div class="bar" role="img" aria-label="Liquidity split">${Object.entries(M.buckets).filter(([,v])=>v>0).map(([k,v])=>`<div title="${LIQ[k].l}: ${inr(v)}" style="width:${v/bTot*100}%;background:var(${LIQ[k].c})"></div>`).join('')}</div>
+    <div class="legend">${Object.entries(LIQ).map(([k,o])=>`<div class="li"><span class="sw" style="background:var(${o.c})"></span><span><b>${o.l} · ${inrS(M.buckets[k])}</b> <span class="muted">(${pct(M.buckets[k]/bTot)})</span><br><span class="muted small">${o.d}</span></span></div>`).join('')}</div>`:'<p class="muted">Add your savings and investments to see this.</p>'}
+    <div class="notice section-gap"><b>Next 12 months:</b> goals due ${inrS(due12)}. Money you can use without touching your emergency fund: ${inrS(res12)}.
+    ${due12>res12?` <b style="color:var(--bad)">Short by ${inrS(due12-res12)}.</b>`:due12>0?' <b style="color:var(--good)">Covered.</b>':''}</div>
+    ${near.length?`<div class="scroll-x section-gap"><table><thead><tr><th>Due within 3 years</th><th class="n">Year</th><th class="n">Will cost</th></tr></thead><tbody>${near.map(g=>`<tr><td>${esc(g.g.name)}</td><td class="n">${g.g.year}</td><td class="n">${inrS(g.fv)}</td></tr>`).join('')}</tbody></table></div>`:''}`,
+    learn('What this means & how to improve',`<ul><li><b>Net worth isn't spendable money.</b> Your flat and your PF count in net worth but can't pay a hospital bill next week.</li>
+      <li>Money needed within <b>3 years</b> should sit in FDs, debt or liquid funds, not equity; a market fall could hit just when you need it.</li>
+      <li>Money for 7+ years away can ride out equity swings and should be mostly in equity to beat inflation.</li>
+      <li>Too much in “Instant” means idle money losing to inflation; too much “Locked” means you may have to borrow in an emergency.</li></ul>`))}
+
+  ${sec(5,'Goals: what your dreams will really cost','goals',`
+    ${M.goalOut.length?`<div class="scroll-x"><table><thead><tr><th>Goal</th><th class="n">Today</th><th class="n">Then</th><th class="n">On track</th><th class="n">Extra SIP</th></tr></thead><tbody>
+      ${M.goalOut.map(g=>`<tr><td>${esc(g.g.name)||'Untitled'}<div class="small muted">${g.g.year} · ${trimZ(g.inf.toFixed(1))}% inflation</div></td><td class="n">${inrS(num(g.g.cost))}</td><td class="n"><b>${inrS(g.fv)}</b></td><td class="n">${badge(lvl(g.funded),pct(g.funded))}</td><td class="n">${g.short>0?(g.yrs>0&&isFinite(g.sipFlat)?inr(g.sipFlat):'now '+inrS(g.short)):'—'}</td></tr>`).join('')}
+    </tbody></table></div>`:`<p class="muted">No goals yet. <button class="btn sm" data-tab="goals">Add a goal</button></p>`}`,
+    learn('What this means & how to improve',`<ul><li><b>Inflation is the silent goal-killer.</b> At 10% education inflation, a ₹25 L course today costs ₹65 L in 10 years and about ₹95 L in 14.</li>
+      <li><b>Rule of 72:</b> 72 ÷ rate = years to double. 6% inflation doubles prices in 12 years; 12% equity returns double money in 6.</li>
+      <li>Match the investment to the time left: under 3 years, FDs/debt; 3–7 years, a hybrid mix; 7+ years, mostly equity.</li>
+      <li>Give each goal its own SIP or fund so you can see progress (tag them in My numbers → Detailed).</li>
+      <li>Starting early matters most: waiting 5 years can more than double the monthly SIP a long-term goal needs.</li></ul>`))}
+
+  ${sec(6,'Retirement: will your money last?','retire',`
+    <div class="grid g3">
+      <div class="kpi"><div class="lbl">Needed at ${M.retAge} (${R.year})</div><div class="val">${inrS(R.corpusNeed)}</div><div class="sub">to last to age ${M.life}</div></div>
+      <div class="kpi"><div class="lbl">On course for</div><div class="val">${inrS(R.avail)}</div><div class="sub">${pct(R.funded)} of target</div></div>
+      <div class="kpi"><div class="lbl">${R.short>0?'Extra SIP needed':'Status'}</div><div class="val">${R.short>0?inr(R.sipFlat):'On track'}</div><div class="sub">${R.short>0?'per month from now':'keep going'}</div></div>
+    </div>
+    <p class="small muted">Today's expenses of ${inr(R.monthlyExpNow)}/month become about <b>${inr(R.monthlyAtRet)}/month</b> by ${R.year} at ${trimZ(M.R.inflation.toFixed(1))}% inflation.</p>
+    <h3 class="section-gap" style="font-size:14px">Net worth projection</h3>
+    <div class="chart-wrap" id="nwChart"><div class="tip"></div></div>
+    <p class="small muted">Current investments${M.step?`, raised ${pct(M.step)} a year`:''}, growing at benchmark returns, after paying EMIs and each goal when due (orange dots). Future rupees, not adjusted for inflation.</p>
+    <details class="section-gap"><summary class="small">Show as table</summary><div class="scroll-x"><table><thead><tr><th>Year</th><th class="n">Age</th><th class="n">Investments</th><th class="n">Loans</th><th class="n">Net worth</th></tr></thead><tbody>
+      ${M.points.map(p=>`<tr><td>${Math.round(p.year)}</td><td class="n">${Math.round(p.age)}</td><td class="n">${inrS(p.inv)}</td><td class="n">${inrS(p.loans)}</td><td class="n">${inrS(p.nw)}</td></tr>`).join('')}
+    </tbody></table></div></details>`,
+    learn('What this means & how to improve',`<ul><li>The corpus must pay your expenses for ${R.retYears} years, rising with inflation every year, while earning about ${trimZ(M.R.postRet.toFixed(1))}%.</li>
+      <li>EPF and PPF alone are rarely enough for city lifestyles; add equity SIPs or NPS for growth.</li>
+      <li><b>Never withdraw PF when you change jobs</b>; transfer it. Early withdrawals are one of the biggest leaks in Indian retirement savings.</li>
+      <li>NPS gives an extra ₹50,000 deduction under Sec 80CCD(1B) in the old tax regime, and employer NPS contributions are tax-efficient in both regimes.</li>
+      <li>Try the <b>What if</b> tab: retiring 2 years later or a 10% yearly step-up can close much of a gap.</li></ul>`))}
+
+  ${sec(7,'Your action plan',null,`<p>Based on your numbers, your top priorities, in order:</p>
+    ${actionsOf(M).slice(0,3).map((a,i)=>`<div class="action"><span class="no">${i+1}</span><div><div class="t">${a.t}</div></div></div>`).join('')}
+    <div class="row section-gap"><button class="btn primary" data-tab="plan">See my full action plan</button><button class="btn" data-tab="whatif">Try “what if”</button></div>`)}
+  <p class="small muted section-gap">Estimates only, before tax, using long-run benchmark returns (see More → Rates). Markets don't return a steady average. This is an educational tool, not investment advice; for major decisions consult a SEBI-registered investment adviser.</p>`;
+}
+
+/* ============ Inputs ============ */
+function vInputs(M){
+  return `<div class="spread"><h2 style="margin:0">My numbers</h2>
+    <div class="seg" role="group" aria-label="Input mode"><button data-act="mode" data-mode="quick" aria-pressed="${S.mode==='quick'}">Quick</button><button data-act="mode" data-mode="detailed" aria-pressed="${S.mode==='detailed'}">Detailed</button></div></div>
+  <p class="small muted">${S.mode==='quick'?'Rough figures are fine. Round to the nearest thousand. Switch to Detailed any time; your numbers carry over.':'Every account, loan and investment separately. More precise, and lets you tag investments to goals.'}</p>
+  ${S.mode==='quick'?vQuick(M):vDetailed(M)}`;
+}
+function vQuick(M){
+  return `
+  <div class="card"><h3>1 · About you</h3><div class="fields">
+    ${fNum('Your age','profile.age','','30')}
+    ${fNum('Retire at age','profile.retireAge','Usually 58–60','60')}
+    ${fNum('People who depend on you','profile.dependents','Spouse, children, parents','0')}
+  </div></div>
+  <div class="card"><h3>2 · Money in & out (monthly)</h3><div class="fields">
+    ${fMoney('Take-home income','quick.takeHome','After tax & PF; add bonus ÷ 12')}
+    ${fMoney('Household expenses','quick.expenses','Everything except EMIs & SIPs')}
+    ${fMoney('All loan EMIs','quick.emis','Home, car, personal, cards')}
+    ${fMoney('SIPs & savings from take-home','quick.sip','MF SIPs, RD, PPF ÷ 12')}
+  </div></div>
+  <div class="card"><h3>3 · What you have</h3><div class="fields">
+    ${fMoney('Bank balance + FDs','quick.cash','Savings, FDs, liquid funds')}
+    ${fMoney('Mutual funds, shares, gold','quick.investments','Current value')}
+    ${fMoney('EPF + PPF + NPS','quick.retirement','Total balance today')}
+    ${fMoney('EPF added monthly','quick.epf','Your + employer share')}
+  </div></div>
+  <div class="card"><h3>4 · What you owe</h3><div class="fields">
+    ${fMoney('Total loans outstanding','quick.loanTotal','All loans, principal only')}
+    ${fMoney('…of which credit card / personal loans','quick.costly','High-interest part')}
+  </div></div>
+  <div class="card"><h3>5 · Insurance</h3><div class="fields">
+    ${fMoney('Term life cover','profile.termCover','Total sum assured')}
+    ${fMoney('Health cover','profile.healthCover','Family floater + top-up')}
+  </div></div>
+  <div class="card"><h3>6 · One goal</h3>
+    ${S.goals.length?`<p class="small">Your goals: ${S.goals.map(g=>esc(g.name||'Untitled')).join(', ')}.</p>`:`<p class="small muted">Pick your most important goal. Change its amount and year in Goals.</p>`}
+    <div class="chips">${GOAL_PRESETS.map((g,i)=>`<button class="chip" data-act="addGoal" data-i="${i}" data-stay="1">+ ${esc(g.name)}</button>`).join('')}</div>
+    <div class="row section-gap"><button class="btn sm" data-tab="goals">Edit goals →</button></div>
+  </div>
+  <div class="card"><details><summary><b>Optional: fine-tune assumptions</b></summary><div class="fields section-gap">
+    ${fMoney('…of expenses, essentials only','quick.essentials','Blank = 70% of expenses')}
+    ${fMoney('Own home value','quick.home','Adds to net worth only')}
+    ${fMoney('Insurance premiums (yearly)','expenses.insurance','If not in expenses above')}
+    ${fNum('Plan up to age','profile.lifeExp','Plan for a long life','85')}
+    ${fNum('Yearly SIP step-up %','profile.stepUp','Match your salary hikes','5')}
+    ${fNum('Emergency fund (months)','profile.emergencyMonths','6 typical; 9–12 if income varies','6')}
+  </div></details></div>
+  <div class="row section-gap"><button class="btn primary" data-tab="report">See my report →</button></div>
+  <div class="card section-gap" data-calc="cf"></div>`;
+}
+function vDetailed(M){
+  const subs=[['me','About me'],['assets',`Assets (${S.assets.length})`],['loans',`Loans (${S.loans.length})`]];
+  return `<div class="seg" style="margin-bottom:12px">${subs.map(([k,l])=>`<button data-act="sub" data-sub="${k}" aria-pressed="${sub===k}">${l}</button>`).join('')}</div>
+  ${sub==='assets'?vAssets(M):sub==='loans'?vLoans(M):vMe(M)}`;
+}
+function vMe(M){
+  return `<div class="grid g2">
+    <div class="card"><h3>Profile</h3><div class="fields">
+      <label class="f">Name (optional)<input type="text" data-k="profile.name" value="${esc(S.profile.name)}" placeholder="e.g. Priya"><span class="hint"></span></label>
+      ${fNum('Current age','profile.age','','30')}
+      ${fNum('Retirement age','profile.retireAge','','60')}
+      ${fNum('Plan up to age','profile.lifeExp','Plan for a long life','85')}
+      ${fNum('Financial dependents','profile.dependents','Spouse, children, parents','0')}
+      ${fNum('Yearly SIP step-up %','profile.stepUp','Match your salary hikes','5')}
+    </div></div>
+    <div class="card" style="margin-top:0"><h3>Monthly income</h3><div class="fields">
+      ${fMoney('Take-home salary / business income','income.salary','After tax and EPF deduction')}
+      ${fMoney('Other monthly income','income.other','Rent, pension, freelance')}
+      ${fMoney('Annual bonus / variable pay','income.bonus','After tax; spread over 12 months')}
+    </div></div>
+    <div class="card" style="margin-top:0"><h3>Monthly spending</h3><div class="fields">
+      ${fMoney('Essential expenses','expenses.essential','Rent, groceries, bills, fees, transport')}
+      ${fMoney('Lifestyle expenses','expenses.lifestyle','Dining, shopping, OTT, travel')}
+      ${fMoney('Insurance premiums (yearly)','expenses.insurance','Term + health + others')}
+    </div><p class="small muted">EMIs go under Loans and SIPs under Assets, so leave them out here.</p></div>
+    <div class="card" style="margin-top:0"><h3>Protection</h3><div class="fields">
+      ${fMoney('Term life cover','profile.termCover')}
+      ${fMoney('Health cover (incl. top-up)','profile.healthCover')}
+      ${fNum('Emergency fund target (months)','profile.emergencyMonths','6 typical; 9–12 if income varies','6')}
+    </div></div>
+  </div>
+  <div class="card section-gap" data-calc="cf"></div>`;
+}
+function calcCf(M){
+  const r=(l,v,b)=>`<tr><td>${b?'<b>'+l+'</b>':l}</td><td class="n">${b?'<b>'+v+'</b>':v}</td></tr>`;
+  return `<h3>Your monthly cash flow (live)</h3><table><tbody>
+    ${r('Income',inr(M.income))}${r('− Expenses',inr(M.spend))}${M.premium?r('− Insurance premiums (÷ 12)',inr(M.premium)):''}
+    ${r('− Loan EMIs',inr(M.emis))}${r('− SIPs / savings from take-home',inr(M.contribCash))}
+    ${r('= Uncommitted surplus',inr(M.surplus),1)}
+    ${M.contribAuto?r('EPF etc. deducted from salary',inr(M.contribAuto)):''}${r('Savings rate',pct(M.savingsRate))}
+    ${r('Health score',M.score.total+'/100',1)}
+  </tbody></table>`;
+}
+function purposeOptions(sel,type){
+  const t=ASSET_TYPES[type]||{};
+  const opts=[['general','General savings'],['emergency','Emergency fund'],['retirement','Retirement'],...S.goals.map(g=>['g:'+g.id,'Goal: '+(g.name||'Untitled')])];
+  if(t.home) opts.unshift(['none','Not for goals (own home)']);
+  return opts.map(([v,l])=>`<option value="${v}" ${v===sel?'selected':''}>${esc(l)}</option>`).join('');
+}
+function vAssets(M){
+  return `<div class="card">
+    <div class="spread"><h3 style="margin:0">Assets</h3><span class="small muted">Total <b>${inrS(M.totalAssets)}</b></span></div>
+    <div class="chips section-gap" style="margin-bottom:12px">${[['savings','+ Savings a/c'],['fd','+ FD'],['liquid','+ Liquid fund'],['eqLarge','+ Equity MF'],['epf','+ EPF'],['ppf','+ PPF'],['nps','+ NPS'],['gold','+ Gold'],['stocks','+ Stocks'],['home','+ Home'],['other','+ Other']].map(([t,l])=>`<button class="chip" data-act="addAsset" data-type="${t}">${l}</button>`).join('')}</div>
+    ${S.assets.length?S.assets.map(assetItem).join(''):'<p class="muted">No assets yet. Tap a type above to add one.</p>'}
+  </div>
+  <p class="small muted">Tag each asset with its purpose. Money tagged to a goal counts first for that goal; “General savings” tops up goals and then retirement. Tick “deducted from salary” for EPF so it isn't counted twice.</p>`;
+}
+function assetItem(a){
+  return `<div class="item">
+    <div class="head"><input type="text" data-list="assets" data-id="${a.id}" data-f="name" value="${esc(a.name)}" placeholder="Name, e.g. SBI FD" aria-label="Asset name"><button class="btn sm ghost danger" data-act="del" data-list="assets" data-id="${a.id}" aria-label="Remove">✕</button></div>
+    <div class="fields">
+      <label class="f">Type<select data-list="assets" data-id="${a.id}" data-f="type" data-rerender="1">${Object.entries(ASSET_TYPES).map(([k,t])=>`<option value="${k}" ${k===a.type?'selected':''}>${t.l}</option>`).join('')}</select><span class="hint"></span></label>
+      <label class="f">Current value<input type="number" inputmode="decimal" min="0" step="any" data-list="assets" data-id="${a.id}" data-f="value" data-money="1" value="${esc(a.value)}" placeholder="0"><span class="hint">${num(a.value)?inrS(num(a.value)):''}</span></label>
+      <label class="f">Monthly investment<input type="number" inputmode="decimal" min="0" step="any" data-list="assets" data-id="${a.id}" data-f="monthly" data-money="1" value="${esc(a.monthly)}" placeholder="0"><span class="hint" data-default="SIP / RD / contribution">${num(a.monthly)?inrS(num(a.monthly)):'SIP / RD / contribution'}</span></label>
+      <label class="f">Purpose<select data-list="assets" data-id="${a.id}" data-f="purpose">${purposeOptions(a.purpose,a.type)}</select><span class="hint"></span></label>
+    </div>
+    <label class="chk" style="margin-top:8px"><input type="checkbox" data-list="assets" data-id="${a.id}" data-f="auto" ${a.auto?'checked':''}> Monthly amount is deducted from salary (not from take-home)</label>
+    <div class="calc" data-calc="asset" data-id="${a.id}"></div>
+  </div>`;
+}
+function calcAsset(M,id){
+  const a=S.assets.find(x=>x.id===id); if(!a) return '';
+  const t=ASSET_TYPES[a.type]||ASSET_TYPES.other, r=num(S.rates[t.r]);
+  const proj=y=>{ const i=mrate(r); let v=num(a.value); for(let k=0;k<y*12;k++) v=v*(1+i)+num(a.monthly)*Math.pow(1+M.step,Math.floor(k/12)); return v; };
+  return `Benchmark <b>${trimZ(r.toFixed(2))}%</b> a year · ${LIQ[t.q].l} · 5 yrs ≈ <b>${inrS(proj(5))}</b> · 10 yrs ≈ <b>${inrS(proj(10))}</b>`;
+}
+function vLoans(M){
+  return `<div class="card">
+    <div class="spread"><h3 style="margin:0">Loans</h3><span class="small muted">Outstanding <b>${inrS(M.debt)}</b> · EMIs <b>${inr(M.emis)}</b>/month</span></div>
+    <div class="chips section-gap" style="margin-bottom:12px">${Object.entries(LOAN_TYPES).map(([k,t])=>`<button class="chip" data-act="addLoan" data-type="${k}">+ ${t.l}</button>`).join('')}</div>
+    ${S.loans.length?S.loans.map(loanItem).join(''):'<p class="muted">No loans. Add any home, car, personal or credit card dues here.</p>'}
+  </div>`;
+}
+function loanItem(l){
+  const fld=(lab,f,money)=>`<label class="f">${lab}<input type="number" inputmode="decimal" min="0" step="any" data-list="loans" data-id="${l.id}" data-f="${f}" ${money?'data-money="1"':''} value="${esc(l[f])}" placeholder="0"><span class="hint">${money&&num(l[f])?inrS(num(l[f])):''}</span></label>`;
+  return `<div class="item">
+    <div class="head"><input type="text" data-list="loans" data-id="${l.id}" data-f="name" value="${esc(l.name)}" placeholder="Name" aria-label="Loan name"><button class="btn sm ghost danger" data-act="del" data-list="loans" data-id="${l.id}" aria-label="Remove">✕</button></div>
+    <div class="fields">
+      <label class="f">Type<select data-list="loans" data-id="${l.id}" data-f="type">${Object.entries(LOAN_TYPES).map(([k,t])=>`<option value="${k}" ${k===l.type?'selected':''}>${t.l}</option>`).join('')}</select><span class="hint"></span></label>
+      ${fld('Outstanding principal','outstanding',1)}${fld('Interest rate % (yearly)','rate')}${fld('Monthly EMI','emi',1)}
+    </div>
+    <div class="calc" data-calc="loan" data-id="${l.id}"></div>
+  </div>`;
+}
+function calcLoan(M,id){
+  const l=S.loans.find(x=>x.id===id); if(!l) return '';
+  if(num(l.outstanding)<=0) return 'Enter the outstanding principal.';
+  const li=loanInfo(l);
+  if(!li.ok) return `<span style="color:var(--bad)">The EMI doesn't cover the monthly interest (${inr(num(l.outstanding)*num(l.rate)/1200)}), so this loan never closes.</span>`;
+  const end=new Date(); end.setMonth(end.getMonth()+Math.ceil(li.months));
+  const tip = num(l.rate)>=12 ? ' · <b style="color:var(--bad)">Costly: clear before investing.</b>' : l.type==='home' ? ' · Interest up to ₹2 L/yr may be deductible (old regime, Sec 24b).' : '';
+  return `Closes in <b>${monthsLabel(li.months)}</b> (${end.toLocaleDateString('en-IN',{month:'short',year:'numeric'})}) · Interest still to pay <b>${inrS(li.interest)}</b>${tip}`;
+}
+
+/* ============ Goals ============ */
+function vGoals(M){
+  return `<h2>Goals</h2>
+  <div class="card" data-calc="retire"></div>
+  <div class="card">
+    <h3>Life goals</h3>
+    <div class="chips" style="margin-bottom:12px">${GOAL_PRESETS.map((g,i)=>`<button class="chip" data-act="addGoal" data-i="${i}">+ ${esc(g.name)}</button>`).join('')}<button class="chip" data-act="addGoal" data-i="-1">+ Custom goal</button></div>
+    ${S.goals.length?S.goals.map(goalItem).join(''):'<p class="muted">Add goals like a child\'s education, a home or a car. Enter today\'s cost; inflation is added for you.</p>'}
+  </div>
+  <p class="small muted">Funding order: investments tagged to a goal${S.mode==='quick'?' (in Detailed mode)':''} first, then general savings, earliest goal first. Suggested mix by time left: up to 3 yrs, FDs or debt funds only; 3–5 yrs, 30% equity; 5–7 yrs, 50%; 7–10 yrs, 65%; 10+ yrs, 75%.</p>`;
+}
+function goalItem(g){
+  return `<div class="item">
+    <div class="head"><input type="text" data-list="goals" data-id="${g.id}" data-f="name" value="${esc(g.name)}" placeholder="Goal name" aria-label="Goal name"><button class="btn sm ghost danger" data-act="del" data-list="goals" data-id="${g.id}" aria-label="Remove">✕</button></div>
+    <div class="fields">
+      <label class="f">Cost in today's money<input type="number" inputmode="decimal" min="0" step="any" data-list="goals" data-id="${g.id}" data-f="cost" data-money="1" value="${esc(g.cost)}" placeholder="0"><span class="hint">${num(g.cost)?inrS(num(g.cost)):''}</span></label>
+      <label class="f">Target year<input type="number" inputmode="numeric" min="${Y0}" max="${Y0+60}" data-list="goals" data-id="${g.id}" data-f="year" value="${esc(g.year)}"><span class="hint"></span></label>
+      <label class="f">Inflation type<select data-list="goals" data-id="${g.id}" data-f="infl" data-rerender="1">${Object.entries(INFL_TYPES).map(([k,l])=>`<option value="${k}" ${k===g.infl?'selected':''}>${l}</option>`).join('')}</select><span class="hint"></span></label>
+      ${g.infl==='custom'?`<label class="f">Custom inflation %<input type="number" inputmode="decimal" step="any" data-list="goals" data-id="${g.id}" data-f="custom" value="${esc(g.custom)}" placeholder="6"><span class="hint"></span></label>`:''}
+    </div>
+    <div class="calc" data-calc="goal" data-id="${g.id}"></div>
+  </div>`;
+}
+function calcGoal(M,id){
+  const g=M.goalOut.find(x=>x.g.id===id); if(!g) return '';
+  const tagged=M.E.assets.filter(a=>a.purpose==='g:'+id);
+  return `<div class="spread"><span>Will cost <b>${inrS(g.fv)}</b> in ${g.g.year} (${yrs(g.yrs)} at ${trimZ(g.inf.toFixed(1))}% inflation)</span>${badge(lvl(g.funded),pct(g.funded)+' on track')}</div>
+    ${prog(g.funded,lvl(g.funded))}
+    <div style="margin-top:8px">${tagged.length?`Tagged: ${tagged.map(a=>esc(a.name||ASSET_TYPES[a.type]?.l)).join(', ')} → about <b>${inrS(g.earmarked)}</b> by then. `:''}${g.fromGen>0?`General savings can cover <b>${inrS(g.fromGen)}</b>. `:''}
+    ${g.short>0?`<br>Gap <b>${inrS(g.short)}</b>. ${g.yrs>0&&isFinite(g.sipFlat)?`Invest <b>${inr(g.sipFlat)}/month</b>${M.step?` (or <b>${inr(g.sipStep)}</b> rising ${pct(M.step)} a year)`:''}, or <b>${inrS(g.lump)}</b> as a lump sum today. Suggested mix: ${g.eq?pct(g.eq)+' equity, rest debt':'FD / debt / liquid funds only'} (≈${trimZ(g.r.toFixed(1))}% a year).`:'It is due this year, so it needs cash now.'}`:'<br><b style="color:var(--good)">Fully funded on your current plan.</b>'}</div>`;
+}
+function calcRetire(M){
+  const R=M.retirement;
+  return `<div class="spread"><h3 style="margin:0">Retirement</h3>${badge(lvl(R.funded),pct(R.funded)+' on track')}</div>
+  <p class="small" style="margin:6px 0 0">Retire at <b>${M.retAge}</b> in ${R.year} · plan to age ${M.life} (${R.retYears} yrs). Change these in My numbers.</p>
+  ${prog(R.funded,lvl(R.funded))}
+  <div class="scroll-x" style="margin-top:10px"><table><tbody>
+    <tr><td>Today's monthly expenses (excl. EMIs)</td><td class="n">${inr(R.monthlyExpNow)}</td></tr>
+    <tr><td>Same lifestyle at retirement</td><td class="n">${inr(R.monthlyAtRet)}/month</td></tr>
+    <tr><td><b>Corpus needed at ${M.retAge}</b></td><td class="n"><b>${inrS(R.corpusNeed)}</b></td></tr>
+    <tr><td>Projected: retirement savings (EPF, PPF, NPS…)</td><td class="n">${inrS(R.dedicated)}</td></tr>
+    <tr><td>Projected: general savings left after goals</td><td class="n">${inrS(R.general)}</td></tr>
+    <tr><td><b>${R.short>0?'Gap':'Surplus'}</b></td><td class="n"><b style="color:var(${R.short>0?'--bad':'--good'})">${inrS(Math.abs(R.corpusNeed-R.avail))}</b></td></tr>
+  </tbody></table></div>
+  ${R.short>0&&isFinite(R.sipFlat)?`<p style="margin-bottom:0">To close the gap, invest <b>${inr(R.sipFlat)}/month</b> more${M.step?` (or <b>${inr(R.sipStep)}</b> rising ${pct(M.step)} a year)`:''} in a mix of about ${pct(R.eq)} equity.</p>`:''}`;
+}
+
+/* ============ What if ============ */
+const WDEF=()=>({extraSip:0,stepUp:num(S.profile.stepUp),retire:num(S.profile.retireAge)||60,cut:0,infl:num(S.rates.inflation),eq:num(S.rates.eqLarge),prepay:0});
+const WSL=[
+  ['extraSip','Extra monthly SIP',0,50000,1000,v=>inr(v),'Invested in an equity index fund'],
+  ['stepUp','Yearly SIP step-up',0,20,1,v=>v+'%','Raise all SIPs every year by this much'],
+  ['cut','Cut lifestyle spending by',0,50,5,v=>v+'%','Fewer dinners out, cheaper holidays, fewer subscriptions'],
+  ['retire','Retire at age',45,70,1,v=>v,'Each extra working year adds savings and shortens retirement'],
+  ['infl','Inflation',3,10,0.5,v=>v+'%','What if prices rise faster or slower?'],
+  ['eq','Equity returns',6,16,0.5,v=>v+'%','Large-cap benchmark; other equity moves by the same amount'],
+  ['prepay','Use savings to clear costly debt',0,1,1,v=>v?'Yes':'No','Pays off credit card / personal loans from bank savings'],
+];
+function applyWhatIf(E,w){
+  const c=JSON.parse(JSON.stringify(E));
+  c.profile.stepUp=w.stepUp; c.profile.retireAge=w.retire;
+  c.expenses.lifestyle=num(c.expenses.lifestyle)*(1-w.cut/100);
+  c.rates.inflation=w.infl;
+  const d=w.eq-num(E.rates.eqLarge);
+  for(const k of ['eqLarge','eqMid','stocks']) c.rates[k]=num(c.rates[k])+d;
+  c.rates.hybrid=num(c.rates.hybrid)+d*.5; c.rates.nps=num(c.rates.nps)+d*.6;
+  if(w.extraSip>0) c.assets.push({id:'w-sip',name:'Extra SIP',type:'eqLarge',value:0,monthly:w.extraSip,purpose:'general',auto:false});
+  if(w.prepay){
+    const costly=c.loans.filter(l=>num(l.rate)>=12&&num(l.outstanding)>0);
+    let pay=costly.reduce((a,l)=>a+num(l.outstanding),0);
+    const cashA=c.assets.filter(a=>{const t=ASSET_TYPES[a.type]||ASSET_TYPES.other; return (t.q==='instant'||t.q==='short')&&a.purpose!=='none';});
+    const avail=cashA.reduce((a,x)=>a+num(x.value),0); pay=Math.min(pay,avail);
+    if(pay>0){ for(const a of cashA) a.value=num(a.value)-pay*num(a.value)/avail;
+      let left=pay; for(const l of costly.sort((a,b)=>num(b.rate)-num(a.rate))){ const t=Math.min(left,num(l.outstanding)); const frac=t/num(l.outstanding); l.outstanding=num(l.outstanding)-t; l.emi=num(l.emi)*(1-frac); left-=t; } }
+  }
+  return c;
+}
+function vWhatIf(M){
+  if(!hasData()) return vWelcome();
+  if(!W) W=WDEF();
+  return `<h2>What if…?</h2>
+  <p class="small muted">Move the sliders to see how one change affects your whole plan. Nothing here changes your saved numbers.</p>
+  <div class="grid g2">
+    <div class="card"><div class="wmini" id="wmini"></div>${WSL.map(([k,l,mn,mx,st,f,d])=>`<div class="slider"><div class="lab"><span>${l}</span><b data-wv="${k}">${f(W[k])}</b></div><input type="range" min="${mn}" max="${mx}" step="${st}" value="${W[k]}" data-w="${k}" aria-label="${l}"><div class="d">${d}</div></div>`).join('')}
+      <button class="btn sm section-gap" data-act="wreset">Reset sliders</button></div>
+    <div class="card" style="margin-top:0"><h3>Before → after</h3><div id="wcmp"></div>
+      <h3 class="section-gap" style="font-size:14px">Net worth: current plan vs what-if</h3>
+      <div class="chart-wrap" id="wChart"><div class="tip"></div></div>
+      <div class="legend small section-gap"><div class="li"><span class="sw" style="background:var(--s1)"></span>Current plan</div><div class="li"><span class="sw" style="background:var(--s2)"></span>What if</div></div>
+    </div>
+  </div>
+  <div class="card">${learn('Ideas to try in the session',`<ul><li><b>Power of step-up:</b> move step-up from 0% to 10%. Small yearly increases make a huge difference over 20+ years.</li><li><b>Cost of retiring early:</b> compare retiring at 55 vs 60.</li><li><b>Inflation shock:</b> move inflation from 6% to 8% and watch the corpus needed jump.</li><li><b>Lifestyle trade-off:</b> cut lifestyle spending 20% and see the surplus and score change.</li><li><b>Bad decade:</b> drop equity returns to 9% to stress-test the plan.</li><li><b>Kill costly debt:</b> switch on “Use savings to clear costly debt”.</li></ul>`)}</div>`;
+}
+let WM=null;
+function updateWhatIf(){
+  if(!W) W=WDEF();
+  const E=effective(), M0=compute(E), M1=compute(applyWhatIf(E,W)); WM=[M0,M1];
+  const sipAll=M=>M.goalOut.reduce((a,g)=>a+(isFinite(g.sipFlat)?g.sipFlat:0),0)+(isFinite(M.retirement.sipFlat)?M.retirement.sipFlat:0);
+  const rows=[
+    ['Health score',M0.score.total,M1.score.total,v=>v+'/100',1],
+    ['Monthly surplus',M0.surplus,M1.surplus,inr,1],
+    ['Retirement readiness',M0.retirement.funded,M1.retirement.funded,v=>pct(v),1],
+    ['Corpus needed',M0.retirement.corpusNeed,M1.retirement.corpusNeed,inrS,-1],
+    ['On course for',M0.retirement.avail,M1.retirement.avail,inrS,1],
+    ['Extra SIP still needed',sipAll(M0),sipAll(M1),inr,-1],
+    ['Goals fully funded',M0.goalOut.filter(g=>g.short<=0).length,M1.goalOut.filter(g=>g.short<=0).length,v=>v+' of '+M0.goalOut.length,1],
+  ];
+  const mini=document.getElementById('wmini');
+  if(mini){ const c=(a,b,f)=>`${f(a)} → <span style="color:var(${b>a?'--good':b<a?'--bad':'--text'})">${f(b)}</span>`;
+    mini.innerHTML=`<span>Score<b>${c(M0.score.total,M1.score.total,v=>v)}</b></span><span>Surplus<b>${c(M0.surplus,M1.surplus,inrS)}</b></span><span>Retirement<b>${c(M0.retirement.funded,M1.retirement.funded,v=>pct(v))}</b></span>`; }
+  const el=document.getElementById('wcmp'); if(!el) return;
+  el.innerHTML=`<table class="cmp"><thead><tr><th></th><th class="n">Now</th><th class="n">What if</th></tr></thead><tbody>${rows.map(([l,a,b,f,dir])=>{ const ch=Math.abs(b-a)>1e-6*(Math.abs(a)+1)?((b-a)*dir>0?'up':'down'):''; return `<tr><td>${l}</td><td class="n">${f(a)}</td><td class="n ${ch}">${f(b)}${ch?(ch==='up'?' ▲':' ▼'):''}</td></tr>`; }).join('')}</tbody></table>
+  <p class="small muted">▲ better · ▼ worse</p>`;
+  drawChart('wChart',[{name:'Current plan',pts:M0.points,c:'--s1'},{name:'What if',pts:M1.points,c:'--s2'}],M0,true);
+}
+
+/* ============ Plan ============ */
+function vPlan(M){
+  if(!hasData()) return vWelcome();
+  const acts=actionsOf(M), sc=M.score, R=M.retirement;
+  const nm=S.profile.name?esc(S.profile.name)+"'s":'My';
+  return `<div class="card">
+    <div class="plan-head"><div><h2 style="margin:0">${nm} financial action plan</h2><div class="small muted">${new Date().toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric'})} · made with Arth</div></div>
+      <div style="text-align:right"><div class="small muted">Health score</div><div style="font-size:30px;font-weight:800;color:var(--${sc.lvl})">${sc.total}<span class="small muted">/100</span></div></div></div>
+    <div class="grid g3 section-gap">
+      <div class="kpi"><div class="lbl">Net worth</div><div class="val">${inrS(M.netWorth)}</div></div>
+      <div class="kpi"><div class="lbl">Monthly surplus</div><div class="val">${inr(M.surplus)}</div></div>
+      <div class="kpi"><div class="lbl">Savings rate</div><div class="val">${pct(M.savingsRate)}</div></div>
+      <div class="kpi"><div class="lbl">Emergency cover</div><div class="val">${isFinite(M.emMonths)?trimZ(M.emMonths.toFixed(1)):'—'} mo</div></div>
+      <div class="kpi"><div class="lbl">EMI / income</div><div class="val">${pct(M.emiRatio)}</div></div>
+      <div class="kpi"><div class="lbl">Retirement ready</div><div class="val">${pct(R.funded)}</div></div>
+    </div>
+    <div class="section-gap">${sc.areas.map(a=>`<span style="display:inline-block;margin:0 6px 6px 0">${badge(a.lvl,(a.lvl==='good'?'✓ ':a.lvl==='warn'?'! ':'✕ ')+a.n)}</span>`).join('')}</div>
+  </div>
+  <div class="card"><h3>What I will do, in order</h3>
+    ${acts.map((a,i)=>`<div class="action"><span class="no">${i+1}</span><div style="flex:1"><div class="t">${a.t}</div><div class="d">${a.d}</div>
+      <label class="chk no-print" style="margin-top:6px"><input type="checkbox" data-commit="${esc(a.k)}" ${S.commits[a.k]?'checked':''}> I commit to this</label>
+      ${S.commits[a.k]?'<div class="print-only small">☑ Committed</div>':''}</div></div>`).join('')}
+  </div>
+  <div class="card no-print"><h3>Keep this plan</h3>
+    <p class="small muted">Save it as a PDF (choose “Save as PDF” in the print screen) or take a screenshot. On a phone, if the button doesn't open printing, use the browser's ⋮ menu → Share → Print.</p>
+    <div class="row"><button class="btn primary" data-act="print">Save as PDF / Print</button><button class="btn" data-act="saveCopy">Save my copy (file)</button></div>
+  </div>
+  <p class="small muted">Educational estimates using benchmark returns as of ${RATES_ASOF}; not investment advice.</p>`;
+}
+
+/* ============ More ============ */
+function vMore(M){
+  const groups={}; RATE_DEFS.forEach(d=>(groups[d[3]]=groups[d[3]]||[]).push(d));
+  return `<h2>More</h2>
+  <div class="card"><h3>Sample persona</h3>
+    <p class="small muted">Rahul, 32, software engineer in Pune. Married to Priya, daughter Anaya (4). Take-home ₹1.45 L, home and car loans, some credit card dues. Use it to learn how the report works; your own data stays untouched.</p>
+    ${persona?`<button class="btn primary" data-act="exitPersona">Back to my data</button>`:`<button class="btn" data-act="persona">View Rahul's sample</button>`}
+  </div>
+  <div class="card"><h3>Your data</h3>
+    <p class="small muted">🔒 Saved only in this browser on this device${S.updated&&!persona?` (last change ${new Date(S.updated).toLocaleString('en-IN')})`:''}. Nothing is uploaded. ${STORAGE_OK?'':'<b style="color:var(--bad)">This viewer cannot save; use “Save my copy”.</b>'}</p>
+    <div class="row">
+      <button class="btn" data-act="saveCopy">Save my copy (file)</button>
+      <button class="btn" data-act="export">Export backup (.json)</button>
+      <button class="btn" data-act="import">Import backup</button>
+      <button class="btn danger" data-act="wipe">Clear all my data</button>
+    </div>
+    <p class="small muted">“Save my copy” downloads this tool as a new file with your numbers inside. Open that file later, on any device, to carry on. Keep it private.</p>
+  </div>
+  <div class="card"><h3>How to open Arth</h3>
+    <ul class="small" style="padding-left:18px;margin:0">
+      <li><b>Any phone (incl. iPhone):</b> open the link your presenter shared, in Chrome or Safari, and bookmark it. Your numbers are saved in your browser, never sent to the website.</li>
+      <li><b>Offline file on Android:</b> save the file from WhatsApp, open the <b>Files</b> app → Downloads, tap it and choose <b>Chrome</b>. Not WhatsApp's preview; it can't save.</li>
+      <li><b>Laptop / PC:</b> open the link, or double-click the file.</li>
+      <li>The link and the file keep separate data, and so does each browser. Always reopen the same one. Use “Save my copy” as a backup.</li>
+    </ul>
+  </div>
+  <div class="card"><div class="spread"><div><h3 style="margin:0">Benchmark rates</h3><div class="small muted">Defaults as of ${RATES_ASOF}. Edit any rate; scheme rates change every quarter.</div></div><button class="btn sm" data-act="resetRates">Reset to defaults</button></div>
+    <div class="grid g3 section-gap">${MARKET_INFO.map(([l,v,n])=>`<div class="kpi"><div class="lbl">${l}</div><div class="val" style="font-size:19px">${v}</div><div class="sub">${n}</div></div>`).join('')}</div>
+  </div>
+  <div class="grid g2 section-gap">
+    ${Object.entries(groups).map(([g,ds])=>`<div class="card" style="margin-top:0"><h3>${g}</h3>${ds.map(([k,l,def,,note])=>`<div class="ratebox"><span class="lab">${l}</span><span class="pct"><input type="number" inputmode="decimal" step="0.05" data-k="rates.${k}" value="${esc(S.rates[k])}" aria-label="${esc(l)} %"></span><span class="note">${note}${num(S.rates[k])!==def?` <b>Default ${def}%.</b>`:''}</span></div>`).join('')}</div>`).join('')}
+  </div>
+  <div class="card section-gap"><h3>About</h3><p class="small muted">Arth is an educational planning tool for India. Figures are estimates before tax, based on long-run benchmark returns, and markets don't move in straight lines. It is not investment, tax or insurance advice. For major decisions consult a SEBI-registered investment adviser.<br>Sources: RBI monetary policy (Dec 2026), MoSPI CPI (Nov 2026), Ministry of Finance small savings rates (Oct–Dec 2026), EPFO (FY 2025-26).</p></div>`;
+}
+
+/* ============ Live calc fill ============ */
+const CALC={cf:calcCf,asset:calcAsset,loan:calcLoan,goal:calcGoal,retire:calcRetire};
+function fillCalcs(M){ document.querySelectorAll('[data-calc]').forEach(el=>{ el.innerHTML=CALC[el.dataset.calc](M,el.dataset.id); }); }
+function refresh(){ const M=compute(effective()); topBar(M); fillCalcs(M); }
+
+/* ============ Chart ============ */
+function drawChart(id, series, M, compare){
+  const wrap=document.getElementById(id); if(!wrap) return;
+  const tip=wrap.querySelector('.tip');
+  wrap.querySelector('svg')?.remove();
+  const n=Math.max(...series.map(s=>s.pts.length)); if(n<2) return;
+  const all=series.flatMap(s=>s.pts.map(p=>p.nw));
+  const Wd=Math.max(280,wrap.clientWidth), H=Wd<500?210:260, padL=56, padR=12, padT=14, padB=26;
+  const minV=Math.min(0,...all), maxV=(Math.max(...all)*1.05)||1;
+  const x=i=>padL+(Wd-padL-padR)*i/(n-1), y=v=>padT+(H-padT-padB)*(1-(v-minV)/(maxV-minV));
+  const base=series.reduce((a,s)=>s.pts.length>a.length?s.pts:a,series[0].pts);
+  let s=`<svg viewBox="0 0 ${Wd} ${H}" width="${Wd}" height="${H}" role="img" aria-label="Projected net worth by year">`;
+  for(let k=0;k<=4;k++){ const v=minV+(maxV-minV)*k/4, yy=y(v); s+=`<line x1="${padL}" x2="${Wd-padR}" y1="${yy}" y2="${yy}" stroke="var(--border)"/><text x="${padL-6}" y="${yy+4}" text-anchor="end" font-size="11" fill="var(--text-2)">${inrS(v)}</text>`; }
+  const every=Math.ceil(n/(Wd<500?5:9));
+  base.forEach((p,i)=>{ if(i%every===0||i===n-1) s+=`<text x="${x(i)}" y="${H-7}" text-anchor="middle" font-size="11" fill="var(--text-2)">${Math.round(p.age)}</text>`; });
+  series.forEach(sr=>{ const line=sr.pts.map((p,i)=>`${i?'L':'M'}${x(i).toFixed(1)},${y(p.nw).toFixed(1)}`).join('');
+    if(!compare) s+=`<path d="${line}L${x(sr.pts.length-1)},${y(Math.max(minV,0))}L${x(0)},${y(Math.max(minV,0))}Z" fill="var(${sr.c})" opacity=".12"/>`;
+    s+=`<path d="${line}" fill="none" stroke="var(${sr.c})" stroke-width="2" stroke-linejoin="round"/>`; });
+  const ri=Math.round(M.retM/12);
+  if(ri>0&&ri<n){ s+=`<line x1="${x(ri)}" x2="${x(ri)}" y1="${padT}" y2="${H-padB}" stroke="var(--text-2)" stroke-dasharray="4 4"/><text x="${x(ri)-4}" y="${padT+10}" text-anchor="end" font-size="11" fill="var(--text-2)">Retire</text>`; }
+  if(!compare) M.goalOut.forEach(g=>{ const i=g.yrs; if(i>0&&i<series[0].pts.length) s+=`<circle cx="${x(i)}" cy="${y(series[0].pts[i].nw)}" r="4.5" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"/>`; });
+  s+=`<line class="xh" y1="${padT}" y2="${H-padB}" stroke="var(--text-2)" visibility="hidden"/>`;
+  series.forEach((sr,si)=>{ s+=`<circle class="xd${si}" r="5" fill="var(${sr.c})" stroke="var(--surface)" stroke-width="2" visibility="hidden"/>`; });
+  s+=`</svg>`;
+  wrap.insertAdjacentHTML('afterbegin',s);
+  const svg=wrap.querySelector('svg'), xh=svg.querySelector('.xh');
+  const show=ev=>{
+    const r=svg.getBoundingClientRect(), sx=(ev.clientX-r.left)*Wd/r.width;
+    const i=clamp(Math.round((sx-padL)/(Wd-padL-padR)*(n-1)),0,n-1), gx=x(i);
+    xh.setAttribute('x1',gx); xh.setAttribute('x2',gx); xh.setAttribute('visibility','visible');
+    series.forEach((sr,si)=>{ const d=svg.querySelector('.xd'+si), p=sr.pts[i]; if(p){ d.setAttribute('cx',gx); d.setAttribute('cy',y(p.nw)); d.setAttribute('visibility','visible'); } else d.setAttribute('visibility','hidden'); });
+    const p=base[i], gs=compare?[]:M.goalOut.filter(g=>g.yrs===i);
+    tip.innerHTML=`<b>${Math.round(p.year)} · age ${Math.round(p.age)}</b>`+series.map(sr=>sr.pts[i]?`<div class="tr"><span>${series.length>1?`<span style="display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;background:var(${sr.c})"></span>`:''}${sr.name}</span><b>${inrS(sr.pts[i].nw)}</b></div>`:'').join('')
+      +(compare?'':`<div class="tr"><span>Investments</span><span>${inrS(p.inv)}</span></div>${p.home?`<div class="tr"><span>Home</span><span>${inrS(p.home)}</span></div>`:''}<div class="tr"><span>Loans</span><span>${inrS(p.loans)}</span></div>`)
+      +gs.map(g=>`<div class="tr" style="color:var(--text-2)"><span>● ${esc(g.g.name)}</span><span>−${inrS(g.fv)}</span></div>`).join('');
+    tip.style.display='block';
+    const px=gx*r.width/Wd, tw=tip.offsetWidth;
+    tip.style.left=clamp(px+12+tw>r.width?px-tw-12:px+12,0,Math.max(0,r.width-tw))+'px'; tip.style.top='6px';
+  };
+  const hide=()=>{ tip.style.display='none'; xh.setAttribute('visibility','hidden'); series.forEach((_,si)=>svg.querySelector('.xd'+si).setAttribute('visibility','hidden')); };
+  svg.addEventListener('pointermove',show); svg.addEventListener('pointerdown',show); svg.addEventListener('pointerleave',hide);
+}
+let rsT, lastW=innerWidth; window.addEventListener('resize',()=>{ if(innerWidth===lastW) return; lastW=innerWidth; clearTimeout(rsT); rsT=setTimeout(()=>{ if(tab==='report'||tab==='whatif') render(); },200); });
+
+/* ============ Events ============ */
+function readVal(el){ if(el.type==='checkbox') return el.checked; if(el.type==='number') return el.value===''?'':parseFloat(el.value); return el.value; }
+function onField(e){
+  const el=e.target;
+  if(el.dataset.w){ W[el.dataset.w]=parseFloat(el.value); const d=WSL.find(s=>s[0]===el.dataset.w); document.querySelector(`[data-wv="${el.dataset.w}"]`).textContent=d[5](W[el.dataset.w]); updateWhatIf(); return; }
+  if(el.dataset.commit){ if(e.type!=='change') return; S.commits[el.dataset.commit]=el.checked; save(); return; }
+  if(el.dataset.k){ ACC.set(el.dataset.k, readVal(el)); }
+  else if(el.dataset.list && el.dataset.f){
+    const item=S[el.dataset.list].find(x=>x.id===el.dataset.id); if(!item) return;
+    item[el.dataset.f]=readVal(el);
+    if(el.dataset.list==='assets'&&el.dataset.f==='type'){ const t=ASSET_TYPES[item.type]; if(t.home) item.purpose='none'; else if(item.purpose==='none') item.purpose=t.ret?'retirement':'general'; item.auto=!!t.auto; }
+    if(el.dataset.list==='loans'&&el.dataset.f==='type') item.rate=LOAN_TYPES[item.type].r;
+  } else return;
+  if(el.dataset.money){ const h=el.parentElement.querySelector('.hint'); if(h) h.textContent=num(el.value)?inrS(num(el.value)):(h.dataset.default||''); }
+  save();
+  if(e.type==='change' && (el.dataset.rerender || (el.dataset.list==='loans'&&el.dataset.f==='type'))) render(); else refresh();
+}
+document.addEventListener('input',onField);
+document.addEventListener('change',e=>{ if(e.target.tagName==='SELECT'||e.target.type==='checkbox') onField(e); });
+
+function enterPersona(){ if(!persona) REAL=S; S=personaState(); persona=true; W=null; go('report'); }
+function exitPersona(){ if(persona){ S=REAL; REAL=null; persona=false; W=null; go('report'); } }
+function switchMode(m){
+  if(m===S.mode) return;
+  if(m==='detailed' && !S.assets.length && !S.loans.length && !num(S.income.salary)){
+    const d=quickDerived(S.quick,S);
+    S.income={salary:d.income.salary||'',other:'',bonus:''};
+    S.expenses={...S.expenses,essential:Math.round(d.expenses.essential)||'',lifestyle:Math.round(d.expenses.lifestyle)||''};
+    S.assets=d.assets.map(a=>({...a,id:uid()})); S.loans=d.loans.map(l=>({...l,id:uid(),emi:Math.round(num(l.emi))}));
+  }
+  if(m==='quick' && !num(S.quick.takeHome) && (num(S.income.salary)||S.assets.length)){
+    const q=S.quick, T=a=>ASSET_TYPES[a.type]||ASSET_TYPES.other, sum=f=>S.assets.filter(f).reduce((a,x)=>a+num(x.value),0);
+    q.takeHome=Math.round(num(S.income.salary)+num(S.income.other)+num(S.income.bonus)/12)||'';
+    q.expenses=(num(S.expenses.essential)+num(S.expenses.lifestyle))||''; q.essentials=num(S.expenses.essential)||'';
+    q.emis=S.loans.reduce((a,l)=>a+num(l.emi),0)||''; q.loanTotal=S.loans.reduce((a,l)=>a+num(l.outstanding),0)||'';
+    q.costly=S.loans.filter(l=>num(l.rate)>=12).reduce((a,l)=>a+num(l.outstanding),0)||'';
+    q.cash=sum(a=>['instant','short'].includes(T(a).q))||''; q.investments=sum(a=>T(a).q==='market')||'';
+    q.retirement=sum(a=>T(a).q==='locked'&&!T(a).home)||''; q.home=sum(a=>T(a).home)||'';
+    q.sip=S.assets.reduce((a,x)=>a+(x.auto?0:num(x.monthly)),0)||''; q.epf=S.assets.reduce((a,x)=>a+(x.auto?num(x.monthly):0),0)||'';
+  }
+  S.mode=m; save(); render();
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act],[data-tab]'); if(!b) return;
+  if(b.dataset.tab && !b.dataset.act){ go(b.dataset.tab); return; }
+  const act=b.dataset.act;
+  if(act==='start'){ S.mode=b.dataset.mode; sub='me'; save(); go('inputs'); }
+  else if(act==='persona') enterPersona();
+  else if(act==='exitPersona') exitPersona();
+  else if(act==='mode') switchMode(b.dataset.mode);
+  else if(act==='sub'){ sub=b.dataset.sub; render(); }
+  else if(act==='addAsset'){ const t=ASSET_TYPES[b.dataset.type]; S.assets.push({id:uid(),name:'',type:b.dataset.type,value:'',monthly:'',purpose:t.home?'none':t.ret?'retirement':'general',auto:!!t.auto}); save(); render(); focusLast(); }
+  else if(act==='addLoan'){ const t=LOAN_TYPES[b.dataset.type]; S.loans.push({id:uid(),name:t.l,type:b.dataset.type,outstanding:'',rate:t.r,emi:''}); save(); render(); focusLast(); }
+  else if(act==='addGoal'){ const p=GOAL_PRESETS[+b.dataset.i]; S.goals.push(p?{id:uid(),name:p.name,cost:p.cost,year:Y0+p.yrs,infl:p.infl,custom:''}:{id:uid(),name:'',cost:'',year:Y0+5,infl:'general',custom:''}); save(); render(); if(!b.dataset.stay) focusLast(); }
+  else if(act==='del'){ const list=b.dataset.list; S[list]=S[list].filter(x=>x.id!==b.dataset.id); if(list==='goals') S.assets.forEach(a=>{ if(a.purpose==='g:'+b.dataset.id) a.purpose='general'; }); save(); render(); }
+  else if(act==='resetRates'){ S.rates={...DEFAULT_RATES}; save(); render(); }
+  else if(act==='wreset'){ W=WDEF(); render(); }
+  else if(act==='print') window.print();
+  else if(act==='export') download(JSON.stringify(S,null,2),'application/json',`arth-backup-${new Date().toISOString().slice(0,10)}.json`);
+  else if(act==='saveCopy') saveCopy();
+  else if(act==='import') document.getElementById('importFile').click();
+  else if(act==='wipe'){ if(persona){ exitPersona(); return; } if(confirm('Clear all your data from this browser? This cannot be undone. Save a copy first if you need it.')){ try{localStorage.removeItem(LS_KEY);}catch(e){} S=blankState(); W=null; go('report'); } }
+});
+function download(text,type,name){ const blob=new Blob([text],{type}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000); }
+function saveCopy(){
+  const data=JSON.stringify(persona?REAL:S).replace(/</g,'\\u003c');
+  const out=SRC.replace(/(<script type="application\/json" id="arth-data">)[\s\S]*?(<\/script>)/, (m,a,b)=>a+data+b);
+  const who=(persona?REAL:S).profile.name;
+  const nm=(who||'my').toString().replace(/[^a-z0-9]+/gi,'-').replace(/^-|-$/g,'').toLowerCase()||'my';
+  download(out,'text/html',`arth-${nm}-${new Date().toISOString().slice(0,10)}.html`);
+  dirtySinceCopy=false;
+}
+function focusLast(){ const items=main.querySelectorAll('.item'); const last=items[items.length-1]; if(last){ last.scrollIntoView({behavior:'smooth',block:'center'}); last.querySelector('input')?.focus({preventScroll:true}); } }
+document.getElementById('importFile').addEventListener('change',async e=>{
+  const f=e.target.files[0]; if(!f) return;
+  try{ const d=JSON.parse(await f.text()); if(!d||typeof d!=='object'||!d.profile) throw new Error('This is not an Arth backup file.');
+    if(persona) exitPersona(); S=normalise(d); save(); go('report'); }
+  catch(err){ alert('Could not import: '+err.message); }
+  e.target.value='';
+});
+function go(t){ tab=t; try{ history.replaceState(null,'','#'+t); }catch(e){} render(); window.scrollTo(0,0); }
+window.addEventListener('beforeunload',e=>{ if(!STORAGE_OK && dirtySinceCopy && !persona){ e.preventDefault(); e.returnValue=''; } });
+
+/* theme */
+const themeBtn=document.getElementById('themeBtn');
+function applyTheme(t){ if(t) document.documentElement.dataset.theme=t; else delete document.documentElement.dataset.theme;
+  const dark=(t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'))==='dark'; themeBtn.textContent=dark?'☀':'☾'; }
+let savedTheme=null; try{ savedTheme=localStorage.getItem(THEME_KEY); }catch(e){}
+applyTheme(savedTheme);
+themeBtn.addEventListener('click',()=>{
+  const cur=document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+  const nt=cur==='dark'?'light':'dark'; try{ localStorage.setItem(THEME_KEY,nt); }catch(e){} applyTheme(nt); render();
+});
+
+render();
+</script>
+</body>
+</html>
