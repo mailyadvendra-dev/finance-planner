@@ -158,7 +158,17 @@ details summary{cursor:pointer}
 .stat-row .t{font-weight:650}
 .stat-row .d{font-size:13px;color:var(--text-2)}
 .stat-row .v{margin-left:auto;text-align:right;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
-.score-hero{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.score-hero{display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin-top:12px;padding-top:6px;border-top:1px solid var(--border)}
+.score-hero .areas{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0 22px}
+.rep-head{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.rep-head .logo-art{width:170px;flex:none}
+.rep-score{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}
+@media (max-width:500px){.rep-head .logo-art{width:118px}.rep-score .gauge,.rep-score .gauge svg{width:112px;height:112px}.rep-score .gauge .num b{font-size:30px}}
+.evm{display:inline-flex;align-items:center;justify-content:center;flex:none;width:20px;height:20px;border-radius:50%;border:1.5px solid var(--text-2);font-size:11px;font-weight:700;margin-right:4px;background:var(--surface)}
+.drops{display:flex;flex-direction:column;gap:8px}
+.drop{display:flex;gap:8px;align-items:flex-start;padding-top:8px;border-top:1px solid var(--border)}
+.drop .dw{flex:1;min-width:0}
+.drop .spread{gap:8px;flex-wrap:wrap}
 .gauge{position:relative;width:130px;height:130px;flex:none}
 .gauge svg{width:130px;height:130px;transform:rotate(-90deg)}
 .gauge .num{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
@@ -195,7 +205,11 @@ details summary{cursor:pointer}
 .pct{position:relative}
 .pct input{padding-right:26px;text-align:right}
 .pct::after{content:"%";position:absolute;right:10px;top:50%;transform:translateY(-50%);color:var(--text-2);font-size:14px}
-.plan-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.plan-head{display:flex;justify-content:space-between;gap:12px;align-items:center}
+.plan-head>div:first-child{flex:1;min-width:0}
+.plan-head .logo-art{width:110px;flex:none}
+@media (max-width:500px){.plan-head{gap:8px}.plan-head .logo-art{width:60px}.plan-head h2{font-size:17px}}
+@media print{.plan-head .logo-art{width:110px;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 .print-only{display:none}
 @media print{
   @page{size:A4;margin:12mm}
@@ -467,6 +481,8 @@ function loanInfo(l){
   const n=-Math.log(1-P*i/E)/Math.log(1+i);
   return {...base,months:mo.m+n,interest:pre+E*n-P0,ok:true};
 }
+function isHomeGoal(g){ return g.loan ? g.loanType==='home' : /\b(home|house|flat|apartment|property|plot)\b/i.test(g.name||''); }
+function guessLoanType(g){ if(g.infl==='education'||/educat|college|degree|mba|study/i.test(g.name||'')) return 'education'; if(isHomeGoal(g)) return 'home'; if(/\b(car|vehicle|bike|scooter|suv)\b/i.test(g.name||'')) return 'car'; return 'personal'; }
 function loanPayNow(l){ const m=Math.round(num(l.moraM)); if(m>0) return l.moraMode==='add'?0:num(l.outstanding)*num(l.rate)/1200; return num(l.emi); }
 
 function compute(E){
@@ -514,10 +530,12 @@ function compute(E){
   const horizon = Math.min(Math.max(retM,lastGoalM,12), Math.round((life-age)*12));
   const sim = E.assets.map(a=>{ const t=ASSET_TYPES[a.type]||ASSET_TYPES.other; return {t,v:num(a.value),c:num(a.monthly),i:mrate(num(R[t.r])),p:a.purpose}; });
   const ls = E.loans.map(l=>({b:num(l.outstanding),p0:num(l.outstanding),i:num(l.rate)/1200,emi:num(l.emi),mora:Math.max(0,Math.round(num(l.moraM))),add:l.moraMode==='add'}));
-  const points=[], goalRes={}; let retire=null;
+  const points=[], goalRes={}, events=[]; let retire=null, deficit=0;
+  const payOut=amt=>{ if(amt<=0) return; const pool=sim.filter(x=>x.p==='general'&&!x.t.home&&x.t.q!=='locked'&&x.v>0);
+    const P=pool.reduce((a,x)=>a+x.v,0), t=Math.min(P,amt); if(P>0) for(const x of pool) x.v-=t*(x.v/P); deficit+=amt-t; };
   const snap=mo=>{ let inv=0,home=0,ret=0,gen=0;
     for(const x of sim){ if(x.t.home) home+=x.v; else inv+=x.v; if(x.p==='retirement') ret+=x.v; if(x.p==='general'&&!x.t.home) gen+=x.v; }
-    const lo=ls.reduce((a,l)=>a+l.b,0);
+    const lo=ls.reduce((a,l)=>a+l.b,0)+deficit;
     return {mo,age:age+mo/12,year:Y0+mo/12,inv,home,loans:lo,nw:inv+home-lo,ret,gen}; };
   for(let mo=0; mo<=horizon; mo++){
     for(const G of goals){
@@ -533,16 +551,23 @@ function compute(E){
       need-=fromGen;
       for(const x of ear){ x.p='general'; x.c=0; }
       goalRes[G.g.id]={earmarked:Ev,fromGen,unfunded:need};
-      if(G.loanAmt>0){ G.existingEmi=ls.reduce((a,l)=>a+(l.b>0?l.emi:0),0); ls.push({b:G.loanAmt,p0:G.loanAmt,i:G.rate/1200,emi:G.emi,mora:G.mora.m,add:!G.mora.pay}); }
+      const home=isHomeGoal(G.g);
+      if(home) sim.push({t:ASSET_TYPES.home,v:G.fv,c:0,i:mrate(num(R.re)),p:'none'});
+      events.push({i:G.yrs,kind:'goal',name:G.g.name,cost:G.fv,paid:take+fromGen,loan:G.loanAmt,unfunded:need,home,loanType:G.g.loan?G.g.loanType:''});
+      if(G.loanAmt>0){ G.existingEmi=ls.reduce((a,l)=>a+(l.b>0?l.emi:0),0); ls.push({b:G.loanAmt,p0:G.loanAmt,i:G.rate/1200,emi:G.emi,mora:G.mora.m,add:!G.mora.pay,nu:1}); }
     }
     if(mo===retM) retire=snap(mo);
     if(mo%12===0) points.push(snap(mo));
     if(mo===horizon) break;
     const yr=Math.floor(mo/12);
     for(const x of sim){ x.v=x.v*(1+x.i); if(mo<retM) x.v+=x.c*Math.pow(1+step,yr); }
-    for(const l of ls){ if(l.mora>0){ if(l.add) l.b+=l.p0*l.i; l.mora--; } else if(l.b>0){ l.b=l.b*(1+l.i)-l.emi; if(l.b<0) l.b=0; } }
+    for(const l of ls){ let pay=0;
+      if(l.mora>0){ if(l.add) l.b+=l.p0*l.i; else pay=l.p0*l.i; l.mora--; }
+      else if(l.b>0){ const due=l.b*(1+l.i); pay=Math.min(l.emi,due); l.b=due-pay; if(l.b<1) l.b=0; }
+      if(l.nu) payOut(pay); }
   }
   if(!retire) retire=points[points.length-1];
+  if(retM>0&&retM<=horizon) events.push({i:Math.round(retM/12),kind:'retire'});
 
   const goalOut = goals.map(G=>{
     const res=goalRes[G.g.id]||{earmarked:0,fromGen:0,unfunded:G.down};
@@ -566,12 +591,12 @@ function compute(E){
   const retShort=Math.max(0,corpusNeed-retAvail), retR=blendR(yrsToRet,R);
   const retirement={yrsToRet,retYears,monthlyExpNow,expAtRet,corpusNeed,dedicated:retire?.ret||0,general:retire?.gen||0,avail:retAvail,short:retShort,
     r:retR,eq:eqShare(yrsToRet),sipFlat:sipNeeded(retShort,retR,retM,0),sipStep:sipNeeded(retShort,retR,retM,step),
-    funded:corpusNeed>0?clamp(retAvail/corpusNeed,0,1):1,monthlyAtRet:expAtRet/12,year:Y0+Math.round(yrsToRet)};
+    funded:corpusNeed>0?clamp(retAvail/corpusNeed,0,1):1,monthlyAtRet:expAtRet/12,year:Y0+Math.round(yrsToRet),nw:retire?.nw||0};
 
   const termNeed = 10*income*12 + debt;
   const M={E,R,age,retAge,life,step,income,essential,lifestyle,spend,premium,emis,contribCash,contribAuto,surplus,savingsRate,emiRatio,
     totalAssets,homeVal,investable,eqVal,buckets,debt,costlyLoans,costlyDebt,netWorth,emNeedMonthly,emTarget,emTargetMonths,emAvail,emMonths,
-    points,goalOut,retirement,termNeed,horizon,retM};
+    points,goalOut,retirement,termNeed,horizon,retM,events,deficit};
   M.score=scoreOf(M);
   return M;
 }
@@ -691,13 +716,19 @@ function vReport(M){
   const pc=M.E.profile, P=A.protect;
   return `
   <div class="card">
-    <div class="score-hero">
-      <div class="gauge" role="img" aria-label="Health score ${sc.total} out of 100">
-        <svg viewBox="0 0 130 130"><circle cx="65" cy="65" r="54" fill="none" stroke="var(--surface-2)" stroke-width="12"/><circle cx="65" cy="65" r="54" fill="none" stroke="var(--${sc.lvl})" stroke-width="12" stroke-linecap="round" stroke-dasharray="${circ}" stroke-dashoffset="${off}"/></svg>
-        <div class="num"><b>${sc.total}</b><span>out of 100</span></div>
+    <div class="rep-head">
+      <div class="logo-art" role="img" aria-label="अर्थ – बचत, निवेश, समृद्धि, नियोजन, भविष्य"></div>
+      <div class="rep-score">
+        <div class="small muted">Financial health score</div>
+        <div class="gauge" role="img" aria-label="Health score ${sc.total} out of 100">
+          <svg viewBox="0 0 130 130"><circle cx="65" cy="65" r="54" fill="none" stroke="var(--surface-2)" stroke-width="12"/><circle cx="65" cy="65" r="54" fill="none" stroke="var(--${sc.lvl})" stroke-width="12" stroke-linecap="round" stroke-dasharray="${circ}" stroke-dashoffset="${off}"/></svg>
+          <div class="num"><b>${sc.total}</b><span>out of 100</span></div>
+        </div>
+        ${badge(sc.lvl,sc.lvl==='good'?'✓ Healthy':sc.lvl==='warn'?'! Fair':'✕ Needs attention')}
       </div>
+    </div>
+    <div class="score-hero">
       <div class="areas">
-        <div class="spread" style="margin-bottom:4px"><h3 style="margin:0">Financial health: ${sc.label}</h3>${badge(sc.lvl,sc.lvl==='good'?'✓ Healthy':sc.lvl==='warn'?'! Fair':'✕ Needs attention')}</div>
         ${sc.areas.map(a=>`<div class="area"><span class="nm">${a.n}</span><span class="small"><b>${Math.round(a.pts)}</b>/${a.w} ${badge(a.lvl,a.lvl==='good'?'✓':a.lvl==='warn'?'!':'✕')}</span>${prog(a.s,a.lvl)}</div>`).join('')}
       </div>
     </div>
@@ -1013,7 +1044,7 @@ function calcRetire(M){
 }
 
 /* ============ What if ============ */
-const WDEF=()=>({extraSip:0,stepUp:num(S.profile.stepUp),retire:num(S.profile.retireAge)||60,cut:0,infl:num(S.rates.inflation),eq:num(S.rates.eqLarge),prepay:0});
+const WDEF=()=>({extraSip:0,stepUp:num(S.profile.stepUp),retire:num(S.profile.retireAge)||60,cut:0,infl:num(S.rates.inflation),eq:num(S.rates.eqLarge),prepay:0,borrow:0,borrowYrs:0});
 const WSL=[
   ['extraSip','Extra monthly SIP',0,50000,1000,v=>inr(v),'Invested in an equity index fund'],
   ['stepUp','Yearly SIP step-up',0,20,1,v=>v+'%','Raise all SIPs every year by this much'],
@@ -1022,6 +1053,8 @@ const WSL=[
   ['infl','Inflation',3,10,0.5,v=>v+'%','What if prices rise faster or slower?'],
   ['eq','Equity returns',6,16,0.5,v=>v+'%','Large-cap benchmark; other equity moves by the same amount'],
   ['prepay','Use savings to clear costly debt',0,1,1,v=>v?'Yes':'No','Pays off credit card / personal loans from bank savings'],
+  ['borrow','Borrow for goals',0,90,10,v=>v?v+'% of each goal':'No extra borrowing','Pay this share of every goal with a loan (home, car, education or personal, at typical rates) instead of savings'],
+  ['borrowYrs','Loan tenure for those loans',0,30,1,v=>v?v+' years':'Typical','Typical = 20 yrs home, 5 yrs car, 7 yrs education, 3 yrs personal'],
 ];
 function applyWhatIf(E,w){
   const c=JSON.parse(JSON.stringify(E));
@@ -1031,6 +1064,13 @@ function applyWhatIf(E,w){
   const d=w.eq-num(E.rates.eqLarge);
   for(const k of ['eqLarge','eqMid','stocks']) c.rates[k]=num(c.rates[k])+d;
   c.rates.hybrid=num(c.rates.hybrid)+d*.5; c.rates.nps=num(c.rates.nps)+d*.6;
+  if(w.borrow>0) for(const g of c.goals){
+    const t=g.loan?(g.loanType||'personal'):guessLoanType(g), L=GOAL_LOANS[t]||GOAL_LOANS.personal;
+    const had=!!g.loan;
+    if(!had){ g.loan=true; g.loanType=t; g.loanRate=L.r; g.loanMora=L.m; g.loanMoraMode=L.mm; g.loanYears=L.t; }
+    g.loanPct=had?Math.max(num(g.loanPct),w.borrow):w.borrow;
+    if(w.borrowYrs>0) g.loanYears=w.borrowYrs;
+  }
   if(w.extraSip>0) c.assets.push({id:'w-sip',name:'Extra SIP',type:'eqLarge',value:0,monthly:w.extraSip,purpose:'general',auto:false});
   if(w.prepay){
     const costly=c.loans.filter(l=>num(l.rate)>=12&&num(l.outstanding)>0);
@@ -1053,12 +1093,15 @@ function vWhatIf(M){
     <div class="card" style="margin-top:0"><h3>Before → after</h3><div id="wcmp"></div>
       <h3 class="section-gap" style="font-size:14px">Net worth: current plan vs what-if</h3>
       <div class="chart-wrap" id="wChart"><div class="tip"></div></div>
-      <div class="legend small section-gap"><div class="li"><span class="sw" style="background:var(--s1)"></span>Current plan</div><div class="li"><span class="sw" style="background:var(--s2)"></span>What if</div></div>
+      <div class="legend small section-gap"><div class="li"><span class="sw" style="background:var(--s1)"></span>Current plan</div><div class="li"><span class="sw" style="background:var(--s2)"></span>What if</div><div class="li"><span class="evm">1</span>Why net worth drops (see below)</div></div>
+      <div id="wDrops"></div>
     </div>
   </div>
   <div class="card">${learn('Ideas to try in the session',`<ul><li><b>Power of step-up:</b> move step-up from 0% to 10%. Small yearly increases make a huge difference over 20+ years.</li><li><b>Cost of retiring early:</b> compare retiring at 55 vs 60.</li><li><b>Inflation shock:</b> move inflation from 6% to 8% and watch the corpus needed jump.</li><li><b>Lifestyle trade-off:</b> cut lifestyle spending 20% and see the surplus and score change.</li><li><b>Bad decade:</b> drop equity returns to 9% to stress-test the plan.</li><li><b>Kill costly debt:</b> switch on “Use savings to clear costly debt”.</li></ul>`)}</div>`;
 }
 let WM=null;
+const peakEmi=M=>Math.max(isFinite(M.emiRatio)?M.emiRatio:0,...M.goalOut.map(g=>g.emiRatioThen||0));
+const loanInt=M=>M.goalOut.reduce((a,g)=>a+(g.loanAmt>0&&isFinite(g.interest)?g.interest:0),0);
 function updateWhatIf(){
   if(!W) W=WDEF();
   const E=effective(), M0=compute(E), M1=compute(applyWhatIf(E,W)); WM=[M0,M1];
@@ -1071,14 +1114,55 @@ function updateWhatIf(){
     ['On course for',M0.retirement.avail,M1.retirement.avail,inrS,1],
     ['Extra SIP still needed',sipAll(M0),sipAll(M1),inr,-1],
     ['Goals fully funded',M0.goalOut.filter(g=>g.short<=0).length,M1.goalOut.filter(g=>g.short<=0).length,v=>v+' of '+M0.goalOut.length,1],
+    ['Highest EMI / income ahead',peakEmi(M0),peakEmi(M1),v=>pct(v),-1],
+    ['Interest on goal loans',loanInt(M0),loanInt(M1),inrS,-1],
+    ['Net worth at retirement',M0.retirement.nw,M1.retirement.nw,inrS,1],
   ];
   const mini=document.getElementById('wmini');
   if(mini){ const c=(a,b,f)=>`${f(a)} → <span style="color:var(${b>a?'--good':b<a?'--bad':'--text'})">${f(b)}</span>`;
     mini.innerHTML=`<span>Score<b>${c(M0.score.total,M1.score.total,v=>v)}</b></span><span>Surplus<b>${c(M0.surplus,M1.surplus,inrS)}</b></span><span>Retirement<b>${c(M0.retirement.funded,M1.retirement.funded,v=>pct(v))}</b></span>`; }
   const el=document.getElementById('wcmp'); if(!el) return;
   el.innerHTML=`<table class="cmp"><thead><tr><th></th><th class="n">Now</th><th class="n">What if</th></tr></thead><tbody>${rows.map(([l,a,b,f,dir])=>{ const ch=Math.abs(b-a)>1e-6*(Math.abs(a)+1)?((b-a)*dir>0?'up':'down'):''; return `<tr><td>${l}</td><td class="n">${f(a)}</td><td class="n ${ch}">${f(b)}${ch?(ch==='up'?' ▲':' ▼'):''}</td></tr>`; }).join('')}</tbody></table>
-  <p class="small muted">▲ better · ▼ worse</p>`;
-  drawChart('wChart',[{name:'Current plan',pts:M0.points,c:'--s1'},{name:'What if',pts:M1.points,c:'--s2'}],M0,true);
+  <p class="small muted">▲ better · ▼ worse</p>${M1.goalOut.filter(g=>g.short<=0).length!==M0.goalOut.filter(g=>g.short<=0).length?`<p class="small muted">Goals the plan can't pay for are left out of net worth. The what-if pays for a different number of goals, so compare net worth with that in mind.</p>`:''}`;
+  drawChart('wChart',[{name:'Current plan',pts:M0.points,c:'--s1',M:M0},{name:'What if',pts:M1.points,c:'--s2',M:M1}],M0,true);
+  const wd=document.getElementById('wDrops'); if(wd) wd.innerHTML=dropsHtml(M0,M1);
+}
+
+function goalWhy(e){
+  if(e.kind==='retire') return 'Retirement: monthly SIPs stop. Net worth keeps growing only from returns.';
+  let t=`<b>${esc(e.name)}</b> costs ${inrS(e.cost)} by then. `;
+  const sv=e.paid>1?`${inrS(e.paid)} comes out of savings`:'nothing comes from savings';
+  if(e.loan>0) t+=`${sv} and ${inrS(e.loan)} is a new ${(GOAL_LOANS[e.loanType]?.l||'loan').toLowerCase()}`;
+  else t+=sv;
+  t+= e.home?'; the home is added at its value, so only costs and interest lower net worth.':'. Money spent on a goal is gone from net worth'+(e.loan>0?', and the loan is a debt until it is repaid.':'.');
+  if(e.unfunded>1) t+=` <span style="color:var(--bad)">${inrS(e.unfunded)} isn't covered by your savings.</span>`;
+  return t;
+}
+function dropsOf(M,M0){
+  const P=M.points, out=[], gy={};
+  for(const e of M.events){ if(e.kind==='goal'){ (gy[e.i]=gy[e.i]||[]).push(e); } }
+  const P0=(M0||M).points;
+  for(const i of Object.keys(gy).map(Number).sort((a,b)=>a-b)) if((P[i]&&P[i-1]&&P[i].nw<P[i-1].nw)||(P0[i]&&P0[i-1]&&P0[i].nw<P0[i-1].nw)) out.push({i,es:gy[i]});
+  // falls with no goal that year: EMIs paid from savings, or savings run out
+  let run=null;
+  for(let i=1;i<P.length;i++){ const d=P[i].nw-P[i-1].nw;
+    if(d<0&&!gy[i]){ if(run&&run.to===i-1) run.to=i; else { run={i,to:i,emi:true}; out.push(run); } } }
+  return out.sort((a,b)=>a.i-b.i);
+}
+function dropsHtml(M0,M1){
+  const D=dropsOf(M1,M0); if(!D.length) return `<p class="small muted section-gap">Your net worth doesn't fall in any year of this plan.</p>`;
+  const P0=M0.points,P1=M1.points, dl=(P,i)=>P[i]&&P[i-1]?P[i].nw-P[i-1].nw:NaN, f=v=>isFinite(v)?`<span style="color:var(${v<0?'--bad':'--text-2'})">${v<0?'−':'+'}${inrS(Math.abs(v))}</span>`:'—';
+  const ev0=i=>M0.events.filter(e=>e.kind==='goal'&&e.i===i);
+  return `<h3 class="section-gap" style="font-size:14px">Why net worth drops</h3><div class="drops">${D.map((d,k)=>{
+    const p=P1[d.i]; const when=d.to&&d.to>d.i?`${Math.round(p.year)}–${Math.round(P1[d.to].year)}`:`${Math.round(p.year)} · age ${Math.round(p.age)}`;
+    let why;
+    if(d.es){ why=d.es.map(goalWhy).join('<br>');
+      const a=ev0(d.i); const ch=d.es.some(e=>{const o=a.find(x=>x.name===e.name); return o&&Math.abs((o.loan||0)-(e.loan||0))>1;});
+      if(ch) why+=`<div class="small muted">Current plan: ${a.map(o=>`${esc(o.name)} ${o.loan>0?inrS(o.paid)+' savings + '+inrS(o.loan)+' loan':inrS(o.paid)+' from savings'}${o.unfunded>1?', '+inrS(o.unfunded)+' not covered (the goal falls short)':''}`).join('; ')}.</div>`; }
+    else why=M1.deficit>0&&P1[d.i].gen<=1?'Savings have run out; EMIs on goal loans are now building a shortfall.':'EMIs on goal loans are paid out of savings, faster than those savings grow.';
+    const to=d.to||d.i;
+    return `<div class="drop"><span class="evm">${k+1}</span><div class="dw"><div class="spread small"><b>${when}</b><span>Now ${f(d.to>d.i?P0[to]&&P0[d.i-1]?P0[to].nw-P0[d.i-1].nw:NaN:dl(P0,d.i))} · What if ${f(d.to>d.i?P1[to].nw-P1[d.i-1].nw:dl(P1,d.i))}</span></div><div class="small">${why}</div></div></div>`; }).join('')}</div>
+  <p class="small muted">Arth assumes EMIs on future goal loans are paid out of your savings. So borrowing shows its true cost: the interest, minus what your savings earn in the meantime.</p>`;
 }
 
 /* ============ Plan ============ */
@@ -1088,7 +1172,8 @@ function vPlan(M){
   const nm=S.profile.name?esc(S.profile.name)+"'s":'My';
   return `<div class="card">
     <div class="plan-head"><div><h2 style="margin:0">${nm} financial action plan</h2><div class="small muted">${new Date().toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric'})} · made with Arth</div></div>
-      <div style="text-align:right"><div class="small muted">Health score</div><div style="font-size:30px;font-weight:800;color:var(--${sc.lvl})">${sc.total}<span class="small muted">/100</span></div></div></div>
+      <div class="logo-art" role="img" aria-label="अर्थ – बचत, निवेश, समृद्धि, नियोजन, भविष्य"></div>
+      <div style="text-align:right;flex:none"><div class="small muted">Health score</div><div style="font-size:30px;font-weight:800;color:var(--${sc.lvl})">${sc.total}<span class="small muted">/100</span></div></div></div>
     <div class="grid g3 section-gap">
       <div class="kpi"><div class="lbl">Net worth</div><div class="val">${inrS(M.netWorth)}</div></div>
       <div class="kpi"><div class="lbl">Monthly surplus</div><div class="val">${inr(M.surplus)}</div></div>
@@ -1172,6 +1257,10 @@ function drawChart(id, series, M, compare){
   const ri=Math.round(M.retM/12);
   if(ri>0&&ri<n){ s+=`<line x1="${x(ri)}" x2="${x(ri)}" y1="${padT}" y2="${H-padB}" stroke="var(--text-2)" stroke-dasharray="4 4"/><text x="${x(ri)-4}" y="${padT+10}" text-anchor="end" font-size="11" fill="var(--text-2)">Retire</text>`; }
   if(!compare) M.goalOut.forEach(g=>{ const i=g.yrs; if(i>0&&i<series[0].pts.length) s+=`<circle cx="${x(i)}" cy="${y(series[0].pts[i].nw)}" r="4.5" fill="var(--s2)" stroke="var(--surface)" stroke-width="2"/>`; });
+  const last=series[series.length-1];
+  if(compare&&last.M){ const r1=Math.round(last.M.retM/12); if(r1!==ri&&r1>0&&r1<n) s+=`<line x1="${x(r1)}" x2="${x(r1)}" y1="${padT}" y2="${H-padB}" stroke="var(${last.c})" stroke-dasharray="4 4"/>`;
+    dropsOf(last.M,series[0].M).forEach((d,k)=>{ const p=last.pts[d.i]; if(!p) return; const cy=Math.max(padT+9,y(p.nw)-14);
+      s+=`<g class="evg"><line x1="${x(d.i)}" x2="${x(d.i)}" y1="${cy+9}" y2="${y(p.nw)}" stroke="var(--text-2)"/><circle cx="${x(d.i)}" cy="${cy}" r="9" fill="var(--surface)" stroke="var(--text-2)" stroke-width="1.5"/><text x="${x(d.i)}" y="${cy+4}" text-anchor="middle" font-size="11" font-weight="700" fill="var(--text)">${k+1}</text></g>`; }); }
   s+=`<line class="xh" y1="${padT}" y2="${H-padB}" stroke="var(--text-2)" visibility="hidden"/>`;
   series.forEach((sr,si)=>{ s+=`<circle class="xd${si}" r="5" fill="var(${sr.c})" stroke="var(--surface)" stroke-width="2" visibility="hidden"/>`; });
   s+=`</svg>`;
@@ -1183,9 +1272,11 @@ function drawChart(id, series, M, compare){
     xh.setAttribute('x1',gx); xh.setAttribute('x2',gx); xh.setAttribute('visibility','visible');
     series.forEach((sr,si)=>{ const d=svg.querySelector('.xd'+si), p=sr.pts[i]; if(p){ d.setAttribute('cx',gx); d.setAttribute('cy',y(p.nw)); d.setAttribute('visibility','visible'); } else d.setAttribute('visibility','hidden'); });
     const p=base[i], gs=compare?[]:M.goalOut.filter(g=>g.yrs===i);
+    const lm=series[series.length-1].M, ge=compare&&lm?lm.events.filter(e=>e.kind==='goal'&&e.i===i):[];
     tip.innerHTML=`<b>${Math.round(p.year)} · age ${Math.round(p.age)}</b>`+series.map(sr=>sr.pts[i]?`<div class="tr"><span>${series.length>1?`<span style="display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;background:var(${sr.c})"></span>`:''}${sr.name}</span><b>${inrS(sr.pts[i].nw)}</b></div>`:'').join('')
       +(compare?'':`<div class="tr"><span>Investments</span><span>${inrS(p.inv)}</span></div>${p.home?`<div class="tr"><span>Home</span><span>${inrS(p.home)}</span></div>`:''}<div class="tr"><span>Loans</span><span>${inrS(p.loans)}</span></div>`)
-      +gs.map(g=>`<div class="tr" style="color:var(--text-2)"><span>● ${esc(g.g.name)}</span><span>−${inrS(g.fv)}</span></div>`).join('');
+      +gs.map(g=>`<div class="tr" style="color:var(--text-2)"><span>● ${esc(g.g.name)}</span><span>−${inrS(g.fv)}</span></div>${g.loanAmt>0?`<div class="tr" style="color:var(--text-2)"><span>&nbsp;&nbsp;of which loan</span><span>${inrS(g.loanAmt)}</span></div>`:''}`).join('')
+      +ge.map(e=>`<div class="tr" style="color:var(--text-2)"><span>What if · ${esc(e.name)}</span><span>${inrS(e.paid)} savings${e.loan>0?' + '+inrS(e.loan)+' loan':''}</span></div>`).join('');
     tip.style.display='block';
     const px=gx*r.width/Wd, tw=tip.offsetWidth;
     tip.style.left=clamp(px+12+tw>r.width?px-tw-12:px+12,0,Math.max(0,r.width-tw))+'px'; tip.style.top='6px';
