@@ -54,8 +54,8 @@ header.top{position:sticky;top:0;z-index:20;background:var(--surface);border-bot
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .punch{background-color:#fff;border-radius:10px;box-shadow:0 0 0 6px #fff}}
 .mh-logo{width:105px;flex:none}
 .masthead{padding-left:max(16px,calc(50vw - 550px));padding-right:max(16px,calc(50vw - 550px));padding-bottom:0}
-.masthead .mh-left{padding-top:6px}
-@media (max-width:760px){.punch{height:32px}.mh-logo{display:none}.masthead .mh-left{padding-top:0}}
+.masthead .mh-left{align-self:flex-end;padding-bottom:2px}
+@media (max-width:760px){.punch{height:32px}.mh-logo{display:none}.masthead .mh-left{align-self:auto;padding-bottom:0}}
 .welcome .logo{width:150px;margin:0 auto 6px;display:block}
 .brand small{display:block;font-weight:500;font-size:11.5px;color:var(--text-2);letter-spacing:0}
 .top-score{margin-left:auto;text-align:right;font-size:11.5px;color:var(--text-2);cursor:pointer}
@@ -160,7 +160,10 @@ details summary{cursor:pointer}
 .stat-row .v{margin-left:auto;text-align:right;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 .score-hero{display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin-top:12px;padding-top:6px;border-top:1px solid var(--border)}
 .score-hero .areas{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0 22px}
-.rep-head{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.rep-head{display:flex;align-items:center;justify-content:space-between;gap:20px}
+.rep-areas{order:1;flex:1;min-width:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,auto);grid-auto-flow:column;gap:6px 22px}
+@media (max-width:900px){.rep-head{flex-wrap:wrap}.rep-areas{order:3;flex-basis:100%;margin-top:4px;padding-top:6px;border-top:1px solid var(--border)}}
+@media (max-width:560px){.rep-areas{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:none;grid-auto-flow:row}}
 .rep-head .logo-art{width:170px;flex:none;order:2}
 .rep-score{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}
 @media (max-width:500px){.rep-head .logo-art{width:118px}.rep-score .gauge,.rep-score .gauge svg{width:112px;height:112px}.rep-score .gauge .num b{font-size:30px}}
@@ -721,9 +724,7 @@ function vReport(M){
         </div>
         ${badge(sc.lvl,sc.lvl==='good'?'✓ Healthy':sc.lvl==='warn'?'! Fair':'✕ Needs attention')}
       </div>
-    </div>
-    <div class="score-hero">
-      <div class="areas">
+      <div class="areas rep-areas">
         ${sc.areas.map(a=>`<div class="area"><span class="nm">${a.n}</span><span class="small"><b>${Math.round(a.pts)}</b>/${a.w} ${badge(a.lvl,a.lvl==='good'?'✓':a.lvl==='warn'?'!':'✕')}</span>${prog(a.s,a.lvl)}</div>`).join('')}
       </div>
     </div>
