@@ -343,6 +343,7 @@ const RATE_DEFS = [
   ['other','Other assets',6,'Other',''],
   ['cash','Cash in hand',0,'Other',''],
   ['postRet','Portfolio return after retirement',8,'Retirement','A conservative mix (about 30% equity) during retirement.'],
+  ['annuityRate','Annuity rate (NPS annuity)',6.5,'Retirement','Yearly pension per ₹100 of annuity bought at 60. Life annuity without return of purchase price; about 5.5–6% with return of purchase price.'],
 ];
 const DEFAULT_RATES = Object.fromEntries(RATE_DEFS.map(r=>[r[0],r[2]]));
 const ASSET_TYPES = {
@@ -392,11 +393,27 @@ const GOAL_PRESETS = [
 const GOAL_LOANS = {
   home:{l:'Home loan',r:8.5,t:20,p:80,m:0,mm:'pay',note:'Banks lend up to 90% of the price up to ₹30 L, 80% up to ₹75 L, 75% above (RBI LTV rules). Stamp duty and registration are not financed. Old regime: interest up to ₹2 L/yr (Sec 24b) and principal under 80C.'},
   car:{l:'Car / vehicle loan',r:9.5,t:5,p:80,m:0,mm:'pay',note:'Rule of thumb “20/4/10”: at least 20% down, at most 4–5 years, total vehicle costs under 10% of income. A car loses value; keep the loan short.'},
-  education:{l:'Education loan',r:10,t:7,p:70,m:54,mm:'add',note:'Up to ₹7.5 L usually needs no collateral. Repayment starts after the course plus a moratorium; interest is fully deductible for 8 years (Sec 80E, old regime).'},
+  education:{l:'Education loan',r:8.5,t:10,p:90,m:60,mm:'add',note:'Fees are paid out year by year, and interest is charged only on the amount drawn so far. Interest paid is fully deductible for 8 years (Sec 80E, old regime).'},
   personal:{l:'Personal loan',r:13,t:3,p:100,m:0,mm:'pay',note:'Unsecured and costly (11–24%). Use only for genuine emergencies, never for wants; an emergency fund avoids it.'},
   gold:{l:'Gold loan',r:9.5,t:1,p:75,m:0,mm:'pay',note:'Quick and cheaper than a personal loan; banks lend up to about 75% of gold value. Short tenure.'},
 };
 const MORA_MODES={add:'Add interest to loan',pay:'Pay interest (pre-EMI)'};
+// Education loans. PM-Vidyalaxmi (Dept of Higher Education guidelines, Nov 2024): Quality HEIs (top NIRF), collateral- and guarantor-free,
+// moratorium = course + 1 year, repayment up to 15 years after it, rate capped at bank EBLR + 0.5%, up to 1% concession if interest is
+// serviced during study, 3% subvention on moratorium interest (family income up to ₹8 L, loan up to ₹10 L), full subvention under PM-USP CSIS (up to ₹4.5 L, technical courses).
+const EDU_SCHEMES={pmv:{l:'PM-Vidyalaxmi (top NIRF)',r:8.5,t:10,x:12,tmax:15},regular:{l:'Regular bank loan',r:10,t:7,x:6,tmax:15}};
+const EDU_SUBV={none:'None (family income above ₹8 L)',s3:'3% (family income up to ₹8 L)',full:'Full (up to ₹4.5 L, technical course)'};
+// Disbursed in yearly tranches over the course; simple interest only on the amount drawn so far.
+function eduMora(g,P,ratePct){
+  const sch=g.loanScheme==='regular'?'regular':'pmv', mode=g.loanMoraMode||'add', n=Math.max(0,num(g.courseYrs)||4), cy=Math.ceil(n)||1;
+  const m=Math.max(0,Math.round(num(g.loanMora))), conc=sch==='pmv'&&mode==='pay'&&m>0?Math.min(1,ratePct):0, r=Math.max(0,ratePct-conc);
+  const subv=sch==='pmv'?(g.loanSubv||'none'):'none';
+  let gross=0, sv=0;
+  for(let j=0;j<m;j++){ const drawn=P*Math.min(1,(Math.floor(j/12)+1)/cy); const it=drawn*r/1200; gross+=it;
+    if(subv!=='none') sv+=Math.min(drawn,1e6)*(subv==='full'?r:Math.min(3,r))/1200; }
+  const net=Math.max(0,gross-sv);
+  return {m, pay:mode!=='add', preEmi:mode!=='add'&&m?net/m:0, accrued:mode==='add'?net:0, mi:m?net/m:0, edu:1, sch, conc, rate:r, subv, subvSave:sv, full:P*r/1200*m-net};
+}
 // Moratorium: simple interest on the principal; either paid monthly (pre-EMI) or added to the loan when EMIs start
 function moraOf(P,ratePct,months,mode){ const m=Math.max(0,Math.round(num(months))), mi=P*ratePct/1200; return {m, pay:mode!=='add', preEmi:mode!=='add'?mi:0, accrued:mode==='add'?mi*m:0}; }
 function emiOf(P,ratePct,years){ const n=Math.round(years*12), i=ratePct/1200; if(P<=0||n<=0) return 0; if(i===0) return P/n; return P*i*Math.pow(1+i,n)/(Math.pow(1+i,n)-1); }
@@ -409,7 +426,7 @@ const uid = ()=>Math.random().toString(36).slice(2,9);
 function blankState(){
   return {
     v:2, mode:'quick',
-    profile:{name:'',age:'',retireAge:60,lifeExp:85,dependents:'',stepUp:5,termCover:'',healthCover:'',emergencyMonths:6},
+    profile:{name:'',age:'',retireAge:60,lifeExp:85,dependents:'',stepUp:5,termCover:'',healthCover:'',emergencyMonths:6,pension:'',pensionType:'infl',npsSector:'private',npsAnnuity:''},
     quick:{takeHome:'',expenses:'',essentials:'',emis:'',loanTotal:'',costly:'',cash:'',investments:'',sip:'',retirement:'',epf:'',home:''},
     income:{salary:'',other:'',bonus:''},
     expenses:{essential:'',lifestyle:'',insurance:''},
@@ -581,7 +598,7 @@ function compute(E){
   const retM = Math.round((retAge-age)*12);
   const goals = E.goals.map(g=>{ const y=Math.max(0,(num(g.year)||Y0)-Y0), inf=goalInfl(g,R), fv=num(g.cost)*Math.pow(1+inf/100,y);
     const o={g,yrs:y,inf,fv,down:fv,loanAmt:0,emi:0,rate:0,tenure:0};
-    if(g.loan){ o.lpct=clamp(num(g.loanPct),0,100)/100; o.loanAmt=fv*o.lpct; o.down=fv-o.loanAmt; o.rate=num(g.loanRate); o.tenure=num(g.loanYears)||1; o.mora=moraOf(o.loanAmt,o.rate,g.loanMora,g.loanMoraMode); o.startBal=o.loanAmt+o.mora.accrued; o.emi=emiOf(o.startBal,o.rate,o.tenure); o.interest=o.mora.preEmi*o.mora.m+o.emi*Math.round(o.tenure*12)-o.loanAmt; o.ltvMax=g.loanType==='home'?homeLtvMax(fv):null; }
+    if(g.loan){ o.lpct=clamp(num(g.loanPct),0,100)/100; o.loanAmt=fv*o.lpct; o.down=fv-o.loanAmt; o.rate=num(g.loanRate); o.tenure=num(g.loanYears)||1; o.mora=g.loanType==='education'?eduMora(g,o.loanAmt,o.rate):moraOf(o.loanAmt,o.rate,g.loanMora,g.loanMoraMode); if(o.mora.edu) o.rate=o.mora.rate; o.startBal=o.loanAmt+o.mora.accrued; o.emi=emiOf(o.startBal,o.rate,o.tenure); o.interest=o.mora.preEmi*o.mora.m+o.emi*Math.round(o.tenure*12)-o.loanAmt; o.ltvMax=g.loanType==='home'?homeLtvMax(fv):null; }
     return o; });
   const lastGoalM = goals.reduce((m,x)=>Math.max(m,x.yrs*12),0);
   const horizon = Math.min(Math.max(retM,lastGoalM,12), Math.round((life-age)*12));
@@ -590,10 +607,10 @@ function compute(E){
   const points=[], goalRes={}, events=[]; let retire=null, deficit=0;
   const payOut=amt=>{ if(amt<=0) return; const pool=sim.filter(x=>x.p==='general'&&!x.t.home&&x.t.q!=='locked'&&x.v>0);
     const P=pool.reduce((a,x)=>a+x.v,0), t=Math.min(P,amt); if(P>0) for(const x of pool) x.v-=t*(x.v/P); deficit+=amt-t; };
-  const snap=mo=>{ let inv=0,home=0,ret=0,gen=0;
-    for(const x of sim){ if(x.t.home) home+=x.v; else inv+=x.v; if(x.p==='retirement') ret+=x.v; if(x.p==='general'&&!x.t.home) gen+=x.v; }
+  const snap=mo=>{ let inv=0,home=0,ret=0,gen=0,nps=0;
+    for(const x of sim){ if(x.t.home) home+=x.v; else inv+=x.v; if(x.p==='retirement') ret+=x.v; if(x.p==='general'&&!x.t.home) gen+=x.v; if(x.t===ASSET_TYPES.nps&&(x.p==='retirement'||x.p==='general')) nps+=x.v; }
     const lo=ls.reduce((a,l)=>a+l.b,0)+deficit;
-    return {mo,age:age+mo/12,year:Y0+mo/12,inv,home,loans:lo,nw:inv+home-lo,ret,gen}; };
+    return {mo,age:age+mo/12,year:Y0+mo/12,inv,home,loans:lo,nw:inv+home-lo,ret,gen,nps}; };
   for(let mo=0; mo<=horizon; mo++){
     for(const G of goals){
       if(G.yrs*12!==mo) continue;
@@ -611,7 +628,7 @@ function compute(E){
       const home=isHomeGoal(G.g);
       if(home) sim.push({t:ASSET_TYPES.home,v:G.fv,c:0,i:mrate(num(R.re)),p:'none'});
       events.push({i:G.yrs,kind:'goal',name:G.g.name,cost:G.fv,paid:take+fromGen,loan:G.loanAmt,unfunded:need,home,loanType:G.g.loan?G.g.loanType:''});
-      if(G.loanAmt>0){ G.existingEmi=ls.reduce((a,l)=>a+(l.b>0?l.emi:0),0); ls.push({b:G.loanAmt,p0:G.loanAmt,i:G.rate/1200,emi:G.emi,mora:G.mora.m,add:!G.mora.pay,nu:1}); }
+      if(G.loanAmt>0){ G.existingEmi=ls.reduce((a,l)=>a+(l.b>0?l.emi:0),0); ls.push({b:G.loanAmt,p0:G.loanAmt,i:G.rate/1200,emi:G.emi,mora:G.mora.m,add:!G.mora.pay,mi:G.mora.edu?G.mora.mi:undefined,nu:1}); }
     }
     if(mo===retM) retire=snap(mo);
     if(mo%12===0) points.push(snap(mo));
@@ -619,7 +636,7 @@ function compute(E){
     const yr=Math.floor(mo/12);
     for(const x of sim){ x.v=x.v*(1+x.i); if(mo<retM) x.v+=x.c*Math.pow(1+step,yr); }
     for(const l of ls){ let pay=0;
-      if(l.mora>0){ if(l.add) l.b+=l.p0*l.i; else pay=l.p0*l.i; l.mora--; }
+      if(l.mora>0){ const mi=l.mi??l.p0*l.i; if(l.add) l.b+=mi; else pay=mi; l.mora--; }
       else if(l.b>0){ const due=l.b*(1+l.i); pay=Math.min(l.emi,due); l.b=due-pay; if(l.b<1) l.b=0; }
       if(l.nu) payOut(pay); }
   }
@@ -642,13 +659,27 @@ function compute(E){
   const yrsToRet=retAge-age, retYears=life-retAge;
   const monthlyExpNow=spend+premium;
   const expAtRet=monthlyExpNow*12*Math.pow(1+R.inflation/100,yrsToRet);
-  const q=(1+R.inflation/100)/(1+R.postRet/100);
-  const corpusNeed=Math.abs(1-q)<1e-9 ? expAtRet*retYears : expAtRet*(1-Math.pow(q,retYears))/(1-q);
-  const retAvail=(retire?.ret||0)+(retire?.gen||0);
+  const q=(1+R.inflation/100)/(1+R.postRet/100), rr=R.postRet/100;
+  const pvGrowing=first=>Math.abs(1-q)<1e-9 ? first*retYears : first*(1-Math.pow(q,retYears))/(1-q);   // payments rising with inflation, paid at start of each year
+  const pvLevel=amt=>rr<=0 ? amt*retYears : amt*(1-Math.pow(1+rr,-retYears))/rr*(1+rr);              // fixed payments, paid at start of each year
+  const grossNeed=pvGrowing(expAtRet);
+  // Pension already promised (govt OPS/UPS, EPS, annuity): reduces the fund you must build
+  const penIn=num(p.pension), penInfl=p.pensionType!=='fixed';
+  const pensionAtRet=penInfl? penIn*Math.pow(1+R.inflation/100,yrsToRet) : penIn;
+  const pensionPV=penIn>0 ? (penInfl? pvGrowing(pensionAtRet*12) : pvLevel(pensionAtRet*12)) : 0;
+  // NPS at exit (PFRDA Exit & Withdrawal amendments, Dec 2025): part of the corpus must buy an annuity
+  const npsAtRet=retire?.nps||0, govt=p.npsSector==='govt';
+  const npsMin = npsAtRet<=0 ? 0 : govt ? (npsAtRet<8e5?0 : npsAtRet<=12e5 ? Math.max(0,(npsAtRet-6e5)/npsAtRet) : .4) : (npsAtRet<=12e5?0:.2);
+  const npsShare = npsAtRet<=0 ? 0 : clamp(Math.max(npsMin, (p.npsAnnuity===''||p.npsAnnuity==null)?0:num(p.npsAnnuity)/100),0,1);
+  const annuitised=npsAtRet*npsShare, annuityMonthly=annuitised*num(R.annuityRate)/100/12;
+  const annuityPV=annuityMonthly>0 ? pvLevel(annuityMonthly*12) : 0;
+  const corpusNeed=Math.max(0, grossNeed-pensionPV-annuityPV);
+  const retAvail=Math.max(0,(retire?.ret||0)+(retire?.gen||0)-annuitised);
   const retShort=Math.max(0,corpusNeed-retAvail), retR=blendR(yrsToRet,R);
-  const retirement={yrsToRet,retYears,monthlyExpNow,expAtRet,corpusNeed,dedicated:retire?.ret||0,general:retire?.gen||0,avail:retAvail,short:retShort,
+  const retirement={yrsToRet,retYears,monthlyExpNow,expAtRet,corpusNeed,grossNeed,dedicated:retire?.ret||0,general:retire?.gen||0,avail:retAvail,short:retShort,
     r:retR,eq:eqShare(yrsToRet),sipFlat:sipNeeded(retShort,retR,retM,0),sipStep:sipNeeded(retShort,retR,retM,step),
-    funded:corpusNeed>0?clamp(retAvail/corpusNeed,0,1):1,monthlyAtRet:expAtRet/12,year:Y0+Math.round(yrsToRet),nw:retire?.nw||0};
+    funded:corpusNeed>0?clamp(retAvail/corpusNeed,0,1):1,monthlyAtRet:expAtRet/12,year:Y0+Math.round(yrsToRet),nw:retire?.nw||0,
+    pensionIn:penIn,pensionInfl:penInfl,pensionAtRet,pensionPV,npsAtRet,npsMin,npsShare,annuitised,annuityMonthly,annuityPV,govt};
 
   const termNeed = 10*income*12 + debt;
   const M={E,R,age,retAge,life,step,income,essential,lifestyle,spend,premium,emis,contribCash,contribAuto,surplus,savingsRate,emiRatio,
@@ -717,6 +748,16 @@ const main=document.getElementById('main');
 const ACC = {get:(k)=>k.split('.').reduce((o,p)=>o?.[p],S) ?? '', set:(k,v)=>{ const ps=k.split('.'); let o=S; for(let i=0;i<ps.length-1;i++) o=o[ps[i]]; o[ps.at(-1)]=v; }};
 function fMoney(label,k,hint='',ph='0'){ const v=ACC.get(k); return `<label class="f">${label}<input type="number" inputmode="decimal" min="0" step="any" data-k="${k}" data-money="1" value="${v===''?'':esc(v)}" placeholder="${ph}"><span class="hint" data-default="${esc(hint)}">${v!==''&&num(v)?inrS(num(v)):hint}</span></label>`; }
 function fNum(label,k,hint='',ph=''){ const v=ACC.get(k); return `<label class="f">${label}<input type="number" inputmode="decimal" step="any" data-k="${k}" value="${v===''?'':esc(v)}" placeholder="${ph}"><span class="hint">${hint}</span></label>`; }
+function fSel(label,k,opts,hint=''){ const v=ACC.get(k); return `<label class="f">${label}<select data-k="${k}" data-rerender="1">${Object.entries(opts).map(([o,t])=>`<option value="${o}" ${o===v?'selected':''}>${t}</option>`).join('')}</select><span class="hint">${hint}</span></label>`; }
+const PENSION_TYPES={infl:'Inflation-linked',fixed:'Fixed amount'};
+const NPS_SECTORS={private:'Private',govt:'Government'};
+function pensionCard(title){ const infl=S.profile.pensionType!=='fixed';
+  return `<div class="card"><h3>${title}</h3><p class="small muted" style="margin-top:-4px">A pension paid every month after you retire means you need a smaller retirement fund. Leave blank if you won't get one.</p><div class="fields">
+    ${fMoney('Expected pension per month','profile.pension',infl?'In today\u2019s rupees, e.g. 50% of today\u2019s basic + DA':'The rupee amount you\u2019ll actually receive')}
+    ${fSel('Pension type','profile.pensionType',PENSION_TYPES,infl?'Govt OPS / UPS, DA-linked: grows every year':'EPS, LIC or private annuity: never rises')}
+    ${fSel('If you have NPS','profile.npsSector',NPS_SECTORS,S.profile.npsSector==='govt'?'At least 40% of NPS buys an annuity at 60':'At least 20% of NPS buys an annuity at 60')}
+    ${fNum('NPS share for annuity (%)','profile.npsAnnuity','Blank = legal minimum','')}
+  </div></div>`; }
 function learn(title, html){ return `<details class="learn"><summary>${title}</summary><div class="lc">${html}</div></details>`; }
 function prog(x,l){ return `<div class="progress ${l||''}"><div style="width:${clamp(x,0,1)*100}%"></div></div>`; }
 function badge(l,txt){ return `<span class="badge ${l}">${txt||LVL_TXT[l]}</span>`; }
@@ -875,7 +916,8 @@ function vReport(M){
       <li>Home: banks finance at most 75–90% of the price; you also pay stamp duty and registration (about 6–8%). Keep the home EMI under about 35% of take-home.</li>
       <li>Car: “20/4/10”: 20% down, 4–5 years, total vehicle costs under 10% of income.</li>
       <li>Borrowing brings the goal forward but costs interest. A 20-year home loan at 8.5% repays about 2× the amount borrowed. Prepaying even one extra EMI a year cuts years off.</li>
-      <li><b>Moratorium:</b> a period before EMIs start. Education loans: course + 6–12 months, with simple interest usually added to the loan (paying that interest during the course keeps the loan smaller). Under-construction homes: until possession you pay <b>pre-EMI</b> (interest only), which doesn't reduce the principal.</li>
+      <li><b>Moratorium:</b> a period before EMIs start. Education loans: course + 6–12 months (course + 1 year under PM-Vidyalaxmi), with simple interest usually added to the loan (paying that interest during the course keeps the loan smaller). Under-construction homes: until possession you pay <b>pre-EMI</b> (interest only), which doesn't reduce the principal.</li>
+      <li><b>PM-Vidyalaxmi education loan:</b> for students admitted to top NIRF-ranked colleges. No collateral or guarantor, rate capped at the bank's EBLR + 0.5% (SBI charges 7.65–9.15% today, by college tier), moratorium of course + 1 year, then up to 15 years to repay, with no prepayment charge. If family income is up to ₹8 L, the government pays 3% of the interest during the moratorium on loans up to ₹10 L (full interest for incomes up to ₹4.5 L on technical courses). Paying the interest while studying can earn up to 1% off the rate. Apply on the Vidyalaxmi portal.</li>
       <li>A good credit score (CIBIL 750+) gets lower rates: pay every EMI and card bill on time.</li></ul>`))}
 
   ${sec(4,'Liquidity: how fast can you reach your money?',null,`
@@ -906,6 +948,14 @@ function vReport(M){
       <div class="kpi"><div class="lbl">${R.short>0?'Extra SIP needed':'Status'}</div><div class="val">${R.short>0?inr(R.sipFlat):'On track'}</div><div class="sub">${R.short>0?'per month from now':'keep going'}</div></div>
     </div>
     <p class="small muted">Today's expenses of ${inr(R.monthlyExpNow)}/month become about <b>${inr(R.monthlyAtRet)}/month</b> by ${R.year} at ${trimZ(M.R.inflation.toFixed(1))}% inflation.</p>
+    ${(R.pensionIn>0||R.annuitised>0)?`<div class="scroll-x"><table class="cmp"><tbody>
+      <tr><td>Fund needed for expenses alone</td><td class="n">${inrS(R.grossNeed)}</td></tr>
+      ${R.pensionIn>0?`<tr><td>Less: your pension of ${inr(R.pensionAtRet)}/month from ${R.year} ${R.pensionInfl?'(rising with inflation)':'(fixed)'}</td><td class="n">−${inrS(R.pensionPV)}</td></tr>`:''}
+      ${R.annuitised>0?`<tr><td>Less: NPS annuity of ${inr(R.annuityMonthly)}/month (${pct(R.npsShare)} of ${inrS(R.npsAtRet)} NPS at ${M.retAge}, fixed)</td><td class="n">−${inrS(R.annuityPV)}</td></tr>`:''}
+      <tr><td><b>Fund you need to build</b></td><td class="n"><b>${inrS(R.corpusNeed)}</b></td></tr>
+      </tbody></table></div>
+      ${R.annuitised>0?`<p class="small muted">The ${inrS(R.annuitised)} that buys the NPS annuity is not counted in "On course for", because it becomes pension, not a lump sum.</p>`:''}
+      ${R.pensionIn>0&&R.pensionAtRet*12>=R.expAtRet?`<p class="small" style="color:var(--good)">Your pension alone covers your expenses in the first year of retirement.</p>`:''}`:''}
     <h3 class="section-gap" style="font-size:14px">Net worth projection</h3>
     <div class="chart-wrap" id="nwChart"><div class="tip"></div></div>
     <p class="small muted">Current investments${M.step?`, raised ${pct(M.step)} a year`:''}, growing at benchmark returns, after paying EMIs and each goal when due (orange dots). Future rupees, not adjusted for inflation.</p>
@@ -915,6 +965,8 @@ function vReport(M){
     learn('What this means & how to improve',`<ul><li>The corpus must pay your expenses for ${R.retYears} years, rising with inflation every year, while earning about ${trimZ(M.R.postRet.toFixed(1))}%.</li>
       <li>EPF and PPF alone are rarely enough for city lifestyles; add equity SIPs or NPS for growth.</li>
       <li><b>Never withdraw PF when you change jobs</b>; transfer it. Early withdrawals are one of the biggest leaks in Indian retirement savings.</li>
+      <li><b>Pension counts.</b> A government (OPS/UPS) pension that rises with DA can replace a large part of the fund you need. EPS pension from EPF is small (₹1,000–7,500 a month) and fixed, so inflation erodes it.</li>
+      <li><b>NPS at 60:</b> non-government subscribers must use at least 20% of the corpus to buy an annuity, government employees at least 40%. A corpus up to ₹8 lakh can be withdrawn fully (PFRDA rules, Dec 2025). Annuity income is fixed and taxable.</li>
       <li>NPS gives an extra ₹50,000 deduction under Sec 80CCD(1B) in the old tax regime, and employer NPS contributions are tax-efficient in both regimes.</li>
       <li>Try the <b>What if</b> tab: retiring 2 years later or a 10% yearly step-up can close much of a gap.</li></ul>`))}
 
@@ -963,6 +1015,7 @@ function vQuick(M){
     <div class="chips">${GOAL_PRESETS.map((g,i)=>`<button class="chip" data-act="addGoal" data-i="${i}" data-stay="1">+ ${esc(g.name)}</button>`).join('')}</div>
     <div class="row section-gap"><button class="btn sm" data-tab="goals">Edit goals →</button></div>
   </div>
+  ${pensionCard('7 · Pension after retirement (optional)')}
   <div class="card"><details><summary><b>Optional: fine-tune assumptions</b></summary><div class="fields section-gap">
     ${fMoney('…of expenses, essentials only','quick.essentials','Blank = 70% of expenses')}
     ${fMoney('Own home value','quick.home','Adds to net worth only')}
@@ -991,7 +1044,7 @@ function vMe(M){
     </div></div>
     <div class="card" style="margin-top:0"><h3>Monthly income</h3><div class="fields">
       ${fMoney('Take-home salary / business income','income.salary','After tax and EPF deduction')}
-      ${fMoney('Other monthly income','income.other','Rent, pension, freelance')}
+      ${fMoney('Other monthly income','income.other','Rent, freelance, pension you already get')}
       ${fMoney('Annual bonus / variable pay','income.bonus','After tax; spread over 12 months')}
     </div></div>
     <div class="card" style="margin-top:0"><h3>Monthly spending</h3><div class="fields">
@@ -1005,6 +1058,7 @@ function vMe(M){
       ${fNum('Emergency fund target (months)','profile.emergencyMonths','6 typical; 9–12 if income varies','6')}
     </div></div>
   </div>
+  ${pensionCard('Pension after retirement')}
   <div class="card section-gap" data-calc="cf"></div>`;
 }
 function calcCf(M){
@@ -1105,9 +1159,12 @@ function goalItem(g){
     ${g.loan?`<div class="fields" style="margin-top:8px">
       <label class="f">Loan type<select data-list="goals" data-id="${g.id}" data-f="loanType" data-rerender="1">${Object.entries(GOAL_LOANS).map(([k,t])=>`<option value="${k}" ${k===g.loanType?'selected':''}>${t.l}</option>`).join('')}</select><span class="hint"></span></label>
       <label class="f">Loan % of cost<input type="number" inputmode="decimal" min="0" max="100" step="any" data-list="goals" data-id="${g.id}" data-f="loanPct" value="${esc(g.loanPct)}"><span class="hint">Rest is your down payment</span></label>
-      <label class="f">Interest rate %<input type="number" inputmode="decimal" min="0" step="any" data-list="goals" data-id="${g.id}" data-f="loanRate" value="${esc(g.loanRate)}"><span class="hint">Typical ${GOAL_LOANS[g.loanType]?.r??''}%</span></label>
-      <label class="f">Repayment tenure (years)<input type="number" inputmode="decimal" min="1" max="30" step="any" data-list="goals" data-id="${g.id}" data-f="loanYears" value="${esc(g.loanYears)}"><span class="hint">Typical ${GOAL_LOANS[g.loanType]?.t??''} yrs, after any moratorium</span></label>
-      <label class="f">Moratorium (months)<input type="number" inputmode="numeric" min="0" max="120" step="1" data-list="goals" data-id="${g.id}" data-f="loanMora" data-rerender="1" value="${esc(g.loanMora??'')}" placeholder="0"><span class="hint">${g.loanType==='education'?'Course + 6–12 months':g.loanType==='home'?'Under-construction: until possession':'Usually 0'}</span></label>
+      <label class="f">Interest rate %<input type="number" inputmode="decimal" min="0" step="any" data-list="goals" data-id="${g.id}" data-f="loanRate" value="${esc(g.loanRate)}"><span class="hint">${g.loanType==='education'?((g.loanScheme||'pmv')==='pmv'?'Capped at EBLR + 0.5%; SBI 7.65–9.15%':'Typical 9.5–11.5%'):`Typical ${GOAL_LOANS[g.loanType]?.r??''}%`}</span></label>
+      <label class="f">Repayment tenure (years)<input type="number" inputmode="decimal" min="1" max="30" step="any" data-list="goals" data-id="${g.id}" data-f="loanYears" value="${esc(g.loanYears)}"><span class="hint">${g.loanType==='education'?'Up to 15 yrs after the moratorium':`Typical ${GOAL_LOANS[g.loanType]?.t??''} yrs, after any moratorium`}</span></label>
+      ${g.loanType==='education'?`<label class="f" style="grid-column:1/-1">Scheme<select data-list="goals" data-id="${g.id}" data-f="loanScheme" data-rerender="1">${Object.entries(EDU_SCHEMES).map(([k,t])=>`<option value="${k}" ${k===(g.loanScheme||'pmv')?'selected':''}>${t.l}</option>`).join('')}</select><span class="hint">${(g.loanScheme||'pmv')==='pmv'?'No collateral or guarantor':'Other colleges and courses'}</span></label>
+      <label class="f">Course length (years)<input type="number" inputmode="decimal" min="0.5" max="7" step="any" data-list="goals" data-id="${g.id}" data-f="courseYrs" data-rerender="1" value="${esc(g.courseYrs??4)}"><span class="hint">Fees drawn year by year</span></label>
+      ${(g.loanScheme||'pmv')==='pmv'?`<label class="f" style="grid-column:1/-1">Interest subvention<select data-list="goals" data-id="${g.id}" data-f="loanSubv">${Object.entries(EDU_SUBV).map(([k,t])=>`<option value="${k}" ${k===(g.loanSubv||'none')?'selected':''}>${t}</option>`).join('')}</select><span class="hint">Govt pays this on study-period interest, loans up to ₹10 L</span></label>`:''}`:''}
+      <label class="f">Moratorium (months)<input type="number" inputmode="numeric" min="0" max="120" step="1" data-list="goals" data-id="${g.id}" data-f="loanMora" data-rerender="1" value="${esc(g.loanMora??'')}" placeholder="0"><span class="hint">${g.loanType==='education'?((g.loanScheme||'pmv')==='pmv'?'Course + 12 months':'Course + 6–12 months'):g.loanType==='home'?'Under-construction: until possession':'Usually 0'}</span></label>
       ${num(g.loanMora)>0?`<label class="f">During moratorium<select data-list="goals" data-id="${g.id}" data-f="loanMoraMode">${Object.entries(MORA_MODES).map(([k,l])=>`<option value="${k}" ${k===(g.loanMoraMode||'add')?'selected':''}>${l}</option>`).join('')}</select><span class="hint"></span></label>`:''}
     </div><p class="small muted" style="margin:6px 0 0">${GOAL_LOANS[g.loanType]?.note||''}</p>`:''}
     <div class="calc" data-calc="goal" data-id="${g.id}"></div>
@@ -1119,6 +1176,7 @@ function calcGoal(M,id){
   const L=g.loanAmt>0, er=g.emiRatioThen, el=er<=.3?'good':er<=.4?'warn':'bad';
   const loanBox=L?`<div class="notice" style="margin-top:8px">
       <b>Loan ${inrS(g.loanAmt)}</b> (${pct(g.lpct)}) at ${g.rate}%${g.mora.m?`, with a <b>${monthsLabel(g.mora.m)} moratorium</b>: ${g.mora.pay?`you pay <b>${inr(g.mora.preEmi)}/month</b> interest only (pre-EMI)`:`no payments, but <b>${inrS(g.mora.accrued)}</b> interest is added, so you repay ${inrS(g.startBal)}`}.<br>Then`:''} <b>EMI ${inr(g.emi)}/month</b> for ${yrs(g.tenure)} from ${g.mora.m?fmtYM(g.emiStart):g.g.year}; total interest <b>${inrS(g.interest)}</b>.<br>
+      ${g.mora.edu?`<span class="small">${g.mora.sch==='pmv'?'PM-Vidyalaxmi: ':''}interest is charged only on fees drawn so far${g.mora.m?`, which saves about ${inrS(Math.max(0,g.mora.full-g.mora.subvSave))} versus the full loan from day one`:''}.${g.mora.subvSave>0?` Govt interest subvention pays <b>${inrS(g.mora.subvSave)}</b> of the study-period interest (if the course is completed).`:''}${g.mora.conc?` Rate cut by ${g.mora.conc}% because you pay interest during study (bank's choice, up to 1%).`:g.mora.sch==='pmv'&&!g.mora.pay&&g.mora.m?' Paying the interest during study can cut the rate by up to 1%.':''}</span><br>`:''}
       You save the down payment of <b>${inrS(g.down)}</b>.<br>
       EMIs when repayment starts (incl. other loans still running): ${badge(el,pct(er)+' of expected income')} <span class="small">(income assumed to grow ${pct(M.step)} a year; keep it under 40%)</span>
       ${g.ltvMax&&g.lpct>g.ltvMax+1e-9?`<br><b style="color:var(--bad)">Banks lend at most ${pct(g.ltvMax)} of a ${inrS(g.fv)} home. Plan a bigger down payment.</b>`:''}
@@ -1488,6 +1546,9 @@ function onField(e){
     if(el.dataset.list==='goals'&&el.dataset.f==='loan'&&item.loan&&!item.loanType){ const nm=(item.name||'').toLowerCase(); item.loanType=/home|house|flat/.test(nm)?'home':/car|bike|vehicle|scooter/.test(nm)?'car':/educat|college|graduat|study|mba|school/.test(nm)?'education':'personal'; const d=GOAL_LOANS[item.loanType]; Object.assign(item,{loanPct:d.p,loanRate:d.r,loanYears:d.t,loanMora:d.m,loanMoraMode:d.mm}); }
     if(el.dataset.list==='goals'&&el.dataset.f==='loanType'){ const d=GOAL_LOANS[item.loanType]; Object.assign(item,{loanPct:d.p,loanRate:d.r,loanYears:d.t,loanMora:d.m,loanMoraMode:d.mm}); }
     if(el.dataset.list==='goals'&&el.dataset.f==='loanMora'&&!item.loanMoraMode) item.loanMoraMode='add';
+    if(el.dataset.list==='goals'&&item.loanType==='education'&&['loanType','loanScheme','courseYrs','loan'].includes(el.dataset.f)){ const sc=EDU_SCHEMES[item.loanScheme||'pmv'];
+      if(el.dataset.f!=='courseYrs'){ item.loanRate=sc.r; item.loanYears=sc.t; }
+      item.loanMora=Math.round((num(item.courseYrs)||4)*12)+sc.x; }
   } else return;
   if(el.dataset.money){ const h=el.parentElement.querySelector('.hint'); if(h) h.textContent=num(el.value)?inrS(num(el.value)):(h.dataset.default||''); }
   save();
