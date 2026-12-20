@@ -67,6 +67,13 @@ header.top{position:sticky;top:0;z-index:20;background:var(--surface);border-bot
 .top-score{margin-left:auto;text-align:right;font-size:11.5px;color:var(--text-2);cursor:pointer}
 .top-score b{display:block;font-size:16px;color:var(--text);font-variant-numeric:tabular-nums}
 .icon-btn{border:1px solid var(--border);background:var(--surface-2);color:var(--text);border-radius:10px;height:36px;min-width:36px;cursor:pointer;font-size:16px}
+.credit{max-width:1100px;margin:6px auto 0;padding:14px 16px calc(84px + env(safe-area-inset-bottom));text-align:center;font-size:12px;color:var(--text-2);line-height:1.6}
+.credit b{color:var(--text)}
+.credit a,.cv-by a,.card a[href^="mailto"]{color:var(--accent)}
+.cv-by{font-size:13.5px;color:var(--text-2);letter-spacing:.2px}
+.cv-by b{color:var(--text)}
+.plan-credit{margin-top:14px;padding-top:10px;border-top:1px solid var(--border);font-size:12px;color:var(--text-2);text-align:center}
+@media (min-width:761px){.credit{padding-bottom:24px}}
 .privacy{max-width:1100px;margin:6px auto 0;font-size:11.5px;color:var(--good);display:flex;gap:6px;align-items:center}
 nav.tabs{display:flex;gap:4px;max-width:1100px;margin:6px auto 0;padding-bottom:8px}
 nav.tabs button{flex:1;border:0;background:transparent;color:var(--text-2);padding:8px 4px;border-radius:10px;font:inherit;font-weight:650;font-size:13.5px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
@@ -281,6 +288,7 @@ details summary{cursor:pointer}
 </header>
 <div id="banners" style="padding:0 14px"></div>
 <main id="main"></main>
+<footer class="credit" id="credit"></footer>
 <input type="file" id="importFile" accept="application/json,.json" hidden>
 <script type="application/json" id="arth-data"></script>
 <script>
@@ -698,6 +706,7 @@ function render(){
   document.querySelectorAll('nav.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===tab));
   const M=compute(effective());
   topBar(M);
+  document.getElementById('credit').innerHTML=`Arth · ${byline()} · ${mailLink()} · © ${new Date().getFullYear()} ${AUTHOR.name}<br>An educational tool, not investment advice.`;
   renderBanners();
   const views={report:vReport,inputs:vInputs,goals:vGoals,whatif:vWhatIf,plan:vPlan,more:vMore};
   main.innerHTML=(views[tab]||vReport)(M);
@@ -716,6 +725,10 @@ function renderBanners(){
 }
 
 /* ============ Cover page ============ */
+/* Author credit: fixed in the code, not stored with user data and not editable in the app. */
+const AUTHOR=Object.freeze({name:'Yadvendra', email:'mailyadvendra@gmail.com', line:'Concept and design'});
+const mailLink=()=>`<a href="mailto:${AUTHOR.email}">${AUTHOR.email}</a>`;
+const byline=()=>`${AUTHOR.line} by <b>${AUTHOR.name}</b>`;
 const NEED=[
   ['👤','About you','Your age, the age you want to retire at, and how many family members depend on your income.','From memory',0],
   ['💼','Monthly take-home pay','The salary that reaches your bank after tax, PF and other deductions. Add rent, interest or business income.','Salary slip or bank statement',0],
@@ -734,6 +747,7 @@ function coverHtml(){
     <div class="cv-brand">
       <div class="logo-art" role="img" aria-label="${'अर्थ – बचत, निवेश, समृद्धि, नियोजन, भविष्य. Arth – Financial Planning for Individuals'}"></div>
       <p>See where your money stands today, how ready you are for an emergency, and what it takes to reach your goals and retire well.</p>
+      <div class="cv-by">${byline()} · ${mailLink()}</div>
       <div class="cover-steps"><span>1 · Enter your numbers</span><span>2 · See your health score</span><span>3 · Get your action plan</span></div>
     </div>
     <div class="cv-need">
@@ -747,7 +761,7 @@ function coverHtml(){
         <button class="btn" data-act="coverSample">See a sample first</button>
         <button class="btn" data-act="coverPrint">Print this checklist</button>
       </div>
-      <div class="cover-foot">🔒 Everything you enter stays in this browser on this device. Nothing is sent anywhere.<br>Arth is an educational tool, not investment advice.</div>
+      <div class="cover-foot">🔒 Everything you enter stays in this browser on this device. Nothing is sent anywhere.<br>Arth is an educational tool, not investment advice.<br>© ${new Date().getFullYear()} ${AUTHOR.name}. All rights reserved.</div>
     </div>
   </div>`;
 }
@@ -1239,7 +1253,7 @@ function vPlan(M){
   const acts=actionsOf(M), sc=M.score, R=M.retirement;
   const nm=S.profile.name?esc(S.profile.name)+"'s":'My';
   return `<div class="card">
-    <div class="plan-head"><div><h2 style="margin:0">${nm} financial action plan</h2><div class="small muted">${new Date().toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric'})} · made with Arth</div></div>
+    <div class="plan-head"><div><h2 style="margin:0">${nm} financial action plan</h2><div class="small muted">${new Date().toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric'})} · made with Arth, ${AUTHOR.line.toLowerCase()} by ${AUTHOR.name} (${AUTHOR.email})</div></div>
       <div class="logo-art" role="img" aria-label="अर्थ – बचत, निवेश, समृद्धि, नियोजन, भविष्य. Arth – Financial Planning for Individuals"></div>
       <div style="text-align:right;flex:none"><div class="small muted">Health score</div><div style="font-size:30px;font-weight:800;color:var(--${sc.lvl})">${sc.total}<span class="small muted">/100</span></div></div></div>
     <div class="grid g3 section-gap">
@@ -1300,7 +1314,8 @@ function vMore(M){
   <div class="grid g2 section-gap">
     ${Object.entries(groups).map(([g,ds])=>`<div class="card" style="margin-top:0"><h3>${g}</h3>${ds.map(([k,l,def,,note])=>`<div class="ratebox"><span class="lab">${l}</span><span class="pct"><input type="number" inputmode="decimal" step="0.05" data-k="rates.${k}" value="${esc(S.rates[k])}" aria-label="${esc(l)} %"></span><span class="note">${note}${num(S.rates[k])!==def?` <b>Default ${def}%.</b>`:''}</span></div>`).join('')}</div>`).join('')}
   </div>
-  <div class="card section-gap"><h3>About</h3><p class="small muted">Arth is an educational planning tool for India. Figures are estimates before tax, based on long-run benchmark returns, and markets don't move in straight lines. It is not investment, tax or insurance advice. For major decisions consult a SEBI-registered investment adviser.<br>Sources: RBI monetary policy (Dec 2026), MoSPI CPI (Nov 2026), Ministry of Finance small savings rates (Oct–Dec 2026), EPFO (FY 2025-26).</p></div>`;
+  <div class="card section-gap"><h3>About</h3>
+    <p class="small" style="margin:0 0 6px">${byline()} · ${mailLink()}<br>© ${new Date().getFullYear()} ${AUTHOR.name}. All rights reserved.</p><p class="small muted">Arth is an educational planning tool for India. Figures are estimates before tax, based on long-run benchmark returns, and markets don't move in straight lines. It is not investment, tax or insurance advice. For major decisions consult a SEBI-registered investment adviser.<br>Sources: RBI monetary policy (Dec 2026), MoSPI CPI (Nov 2026), Ministry of Finance small savings rates (Oct–Dec 2026), EPFO (FY 2025-26).</p></div>`;
 }
 
 /* ============ Live calc fill ============ */
