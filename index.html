@@ -726,7 +726,7 @@ function renderBanners(){
 
 /* ============ Cover page ============ */
 /* Author credit: fixed in the code, not stored with user data and not editable in the app. */
-const AUTHOR=Object.freeze({name:'Yadvendra', email:'mailyadvendra@gmail.com', line:'Concept and design'});
+const AUTHOR=Object.freeze({name:'Yadvendra Vishwakarma', email:'mailyadvendra@gmail.com', line:'Concept and design'});
 const mailLink=()=>`<a href="mailto:${AUTHOR.email}">${AUTHOR.email}</a>`;
 const byline=()=>`${AUTHOR.line} by <b>${AUTHOR.name}</b>`;
 const NEED=[
@@ -1253,7 +1253,7 @@ function vPlan(M){
   const acts=actionsOf(M), sc=M.score, R=M.retirement;
   const nm=S.profile.name?esc(S.profile.name)+"'s":'My';
   return `<div class="card">
-    <div class="plan-head"><div><h2 style="margin:0">${nm} financial action plan</h2><div class="small muted">${new Date().toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric'})} · made with Arth, ${AUTHOR.line.toLowerCase()} by ${AUTHOR.name} (${AUTHOR.email})</div></div>
+    <div class="plan-head"><div><h2 style="margin:0">${nm} financial action plan</h2><div class="small muted">${new Date().toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric'})} · ${AUTHOR.line} by ${AUTHOR.name} (${AUTHOR.email})</div></div>
       <div class="logo-art" role="img" aria-label="अर्थ – बचत, निवेश, समृद्धि, नियोजन, भविष्य. Arth – Financial Planning for Individuals"></div>
       <div style="text-align:right;flex:none"><div class="small muted">Health score</div><div style="font-size:30px;font-weight:800;color:var(--${sc.lvl})">${sc.total}<span class="small muted">/100</span></div></div></div>
     <div class="grid g3 section-gap">
