@@ -74,6 +74,12 @@ header.top{position:sticky;top:0;z-index:20;background:var(--surface);border-bot
 .cv-by b{color:var(--text)}
 .plan-credit{margin-top:14px;padding-top:10px;border-top:1px solid var(--border);font-size:12px;color:var(--text-2);text-align:center}
 @media (min-width:761px){.credit{padding-bottom:24px}}
+.portals{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.portal{display:flex;flex-direction:column;gap:3px;padding:12px 13px;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);color:var(--text);text-decoration:none}
+.portal:hover{border-color:var(--accent)}
+.portal b{color:var(--accent);font-size:14.5px}
+.portal .pd{font-size:13px;color:var(--text-2);line-height:1.45}
+.portal .pu{font-size:11.5px;color:var(--text-2);margin-top:2px}
 .privacy{max-width:1100px;margin:6px auto 0;font-size:11.5px;color:var(--good);display:flex;gap:6px;align-items:center}
 nav.tabs{display:flex;gap:4px;max-width:1100px;margin:6px auto 0;padding-bottom:8px}
 nav.tabs button{flex:1;border:0;background:transparent;color:var(--text-2);padding:8px 4px;border-radius:10px;font:inherit;font-weight:650;font-size:13.5px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
@@ -295,6 +301,7 @@ details summary{cursor:pointer}
     <button data-tab="goals" role="tab"><span class="ic">⚑</span>Goals</button>
     <button data-tab="whatif" role="tab"><span class="ic">⇄</span>What if</button>
     <button data-tab="plan" role="tab"><span class="ic">✓</span>Plan</button>
+    <button data-tab="portals" role="tab"><span class="ic">⌂</span>Portals</button>
     <button data-tab="more" role="tab"><span class="ic">⋯</span>More</button>
   </nav>
 </header>
@@ -720,7 +727,7 @@ function render(){
   topBar(M);
   document.getElementById('credit').innerHTML=`Arth · ${byline()} · ${mailLink()} · © ${new Date().getFullYear()} ${AUTHOR.name}<br>An educational tool, not investment advice.`;
   renderBanners();
-  const views={report:vReport,inputs:vInputs,goals:vGoals,whatif:vWhatIf,plan:vPlan,more:vMore};
+  const views={report:vReport,inputs:vInputs,goals:vGoals,whatif:vWhatIf,plan:vPlan,portals:vPortals,more:vMore};
   main.innerHTML=(views[tab]||vReport)(M);
   fillCalcs(M);
   if(tab==='report') drawChart('nwChart',[{name:'Net worth',pts:M.points,c:'--s1'}],M);
@@ -1258,6 +1265,58 @@ function dropsHtml(M0,M1){
     const to=d.to||d.i;
     return `<div class="drop"><span class="evm">${k+1}</span><div class="dw"><div class="spread small"><b>${when}</b><span>Now ${f(d.to>d.i?P0[to]&&P0[d.i-1]?P0[to].nw-P0[d.i-1].nw:NaN:dl(P0,d.i))} · What if ${f(d.to>d.i?P1[to].nw-P1[d.i-1].nw:dl(P1,d.i))}</span></div><div class="small">${why}</div></div></div>`; }).join('')}</div>
   <p class="small muted">Arth assumes EMIs on future goal loans are paid out of your savings. So borrowing shows its true cost: the interest, minus what your savings earn in the meantime.</p>`;
+}
+
+/* ============ Portals ============ */
+// Official government and regulator portals. Checked 20 Dec 2026 against each regulator's own pages.
+const PORTALS=[
+  {h:'Find and track your investments',tip:'Link every demat account and mutual fund folio to one PAN, email and mobile number, so one statement shows everything you own.',items:[
+    ['MF Central','All your mutual funds across fund houses in one place: statement (CAS), nominee updates, and a single claim request for heirs.','https://www.mfcentral.com/','CAMS & KFintech, SEBI-mandated'],
+    ['Mutual fund CAS (AMFI)','How to get your Consolidated Account Statement of all mutual funds by email.','https://www.amfiindia.com/investor-corner/investor-center/cas.html','AMFI'],
+    ['NSDL CAS','Monthly statement of all shares, bonds, ETFs and funds in your NSDL demat accounts.','https://nsdl.com/investor/know-your-cas','NSDL depository'],
+    ['CDSL CAS','Same statement for CDSL demat accounts.','https://www.cdslindia.com/CAS/FAQ.html','CDSL depository'],
+    ['Income Tax e-filing (AIS)','Your Annual Information Statement: a government record of interest, dividends and securities transactions in your PAN.','https://www.incometax.gov.in/iec/foportal/','Income Tax Department'],
+  ]},
+  {h:'Retirement and pension',tip:'Note your 12-digit UAN and PRAN in your records, and complete e-nomination on both. EPF and NPS nominees receive the money directly.',items:[
+    ['EPFO passbook','Check your EPF balance and download the passbook with your UAN. The UMANG app offers the same services.','https://passbook.epfindia.gov.in/MemberPassBook/login','EPFO'],
+    ['EPFO member portal','E-nomination, KYC, transfers and online claims.','https://unifiedportal-mem.epfindia.gov.in','EPFO'],
+    ['NPS – Protean CRA','Statement, nominee and withdrawals if your PRAN is with Protean (NSDL).','https://www.npscra.nsdl.co.in','PFRDA-registered CRA'],
+    ['NPS – KFintech CRA','For PRANs serviced by KFintech.','https://nps.kfintech.com','PFRDA-registered CRA'],
+    ['NPS – CAMS CRA','For PRANs serviced by CAMS.','https://www.camsnps.com','PFRDA-registered CRA'],
+  ]},
+  {h:'Documents and government savings',tip:'Keep soft copies of PAN, Aadhaar, policies and property papers in DigiLocker, and add a nominee there so your family can see what exists.',items:[
+    ['DigiLocker','Government document wallet. Fetch PAN, Aadhaar, demat and fund statements, and add a data-access nominee.','https://digilocker.gov.in/','MeitY, Government of India'],
+    ['DigiLocker nominee guide','Step-by-step: adding a nominee to your DigiLocker account.','https://blog.digilocker.gov.in/add-nominee-to-your-digilocker-account/','DigiLocker'],
+    ['Post Office savings schemes','PPF, SSY, NSC, SCSS, MIS, KVP and time deposits: rates and rules.','https://www.indiapost.gov.in/banking-services/savings','India Post'],
+    ['RBI Retail Direct','Buy government bonds and treasury bills directly from RBI, with no broker.','https://rbiretaildirect.org.in','Reserve Bank of India'],
+  ]},
+  {h:'Trace forgotten or unclaimed money',tip:'Run these searches once a year for yourself and your parents. About ₹1 lakh crore lies unclaimed in India, mostly because families didn\u2019t know the money existed.',items:[
+    ['RBI UDGAM','Search for unclaimed deposits across banks in one go.','https://udgam.rbi.org.in/unclaimed-deposits/#/login','Reserve Bank of India'],
+    ['SEBI MITRA','Trace inactive or forgotten mutual fund folios.','https://app.mfcentral.com/links/inactive-folios','SEBI, via MF Central'],
+    ['IEPF','Claim shares and dividends transferred to the government after 7 years unclaimed.','https://iepf.gov.in/','Ministry of Corporate Affairs'],
+  ]},
+  {h:'Complaints and staying safe',tip:'Complain to the bank, fund house or insurer first. If there\u2019s no answer in 30 days, escalate on these regulator portals. They are free.',items:[
+    ['RBI Complaint Management System','Complaints against banks, NBFCs and payment apps (RBI Ombudsman).','https://cms.rbi.org.in/','Reserve Bank of India'],
+    ['SEBI SCORES','Complaints against brokers, mutual funds, listed companies and advisers.','https://scores.sebi.gov.in/','SEBI'],
+    ['IRDAI Bima Bharosa','Insurance complaints: claim rejections, mis-selling, delays.','https://policyholder.gov.in/complaint-channels','IRDAI'],
+    ['RBI Sachet','Check whether a company may legally take deposits, and report suspicious schemes.','https://sachet.rbi.org.in/','Reserve Bank of India'],
+  ]},
+  {h:'Regulators and investor education',tip:'',items:[
+    ['RBI','Banking regulator: rates, circulars, consumer education.','https://www.rbi.org.in/','Reserve Bank of India'],
+    ['SEBI investor website','Plain-language guides on investing, scams and your rights.','https://investor.sebi.gov.in/','SEBI'],
+    ['IRDAI policyholder portal','Insurance basics, policyholder rights and handbooks.','https://policyholder.gov.in/','IRDAI'],
+    ['PFRDA','Pension regulator: NPS and Atal Pension Yojana rules.','https://pfrda.org.in/','PFRDA'],
+    ['AMFI','Mutual fund industry body: NAVs, fund lists, distributor check.','https://www.amfiindia.com/','AMFI'],
+  ]},
+];
+function vPortals(){
+  const host=u=>u.replace(/^https?:\/\//,'').replace(/\/.*$/,'');
+  return `<h2>Official portals</h2>
+  <p class="small muted">Government and regulator websites for finding, tracking and protecting your money. Links open in a new tab.</p>
+  <div class="notice small">🛡️ Use only these addresses or type them yourself. Fake look-alike sites are common. No regulator will ever ask for your OTP, PIN or password by phone, SMS or email.</div>
+  ${PORTALS.map(g=>`<div class="card"><h3>${g.h}</h3>${g.tip?`<p class="small muted" style="margin:-2px 0 10px">📁 <b>Record-keeping tip:</b> ${g.tip}</p>`:''}
+    <div class="portals">${g.items.map(([n,d,u,by])=>`<a class="portal" href="${u}" target="_blank" rel="noopener noreferrer"><b>${n} <span aria-hidden="true">↗</span></b><span class="pd">${d}</span><span class="pu">${host(u)} · ${by}</span></a>`).join('')}</div></div>`).join('')}
+  <p class="small muted">Addresses checked on 20 December 2026 against each regulator's own pages. Arth has no tie-up with any of these sites.</p>`;
 }
 
 /* ============ Plan ============ */
